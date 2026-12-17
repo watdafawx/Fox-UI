@@ -1,0 +1,55 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: fox-ui-publish
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build both mappings
+        run: |
+          version=$(sed -n 's/^version=//p' gradle.properties)
+          test "$GITHUB_REF" = "refs/tags/v$version"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          ./gradlew bundle --no-daemon
+      - name: Publish Maven repository and GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then exit 0; fi
+          mkdir dist
+          cp build/repo/*.zip dist/
+          for loader in neoforge fabric; do
+            dir="io/github/watdafawx/fox-ui-$loader/$VERSION"
+            cp "build/repo/$dir/fox-ui-$loader-$VERSION.jar" dist/
+          done
+          if git ls-remote --exit-code --heads origin maven >/dev/null; then
+            git fetch origin maven
+            git worktree add --detach build/published FETCH_HEAD
+          else
+            git worktree add --orphan -b maven build/published
+          fi
+          for loader in neoforge fabric; do
+            dir="io/github/watdafawx/fox-ui-$loader/$VERSION"
+            if test -d "build/published/$dir"; then
+              diff -qr "build/repo/$dir" "build/published/$dir"
+            fi
+          done
+          cp -r build/repo/io build/published/
+          git -C build/published add io
+          if ! git -C build/published diff --cached --quiet; then
+            git -C build/published -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Publish Fox UI $VERSION"
+            git -C build/published push origin HEAD:refs/heads/maven
+          fi
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "Fox UI $VERSION" --notes-file RELEASE.md

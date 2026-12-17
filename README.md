@@ -21,7 +21,18 @@ The source archive beside each pin lets a fresh checkout rebuild Fox UI independ
 
 ## Add a mod
 
-Point a Maven repository at `rootProject.file('gradle/fox-ui')` and set `fox_ui_version` in gradle.properties.
+Releases publish to a public Maven repository. Add this to your Gradle build and set `fox_ui_version=1.0.0` in gradle.properties.
+
+```groovy
+repositories {
+    maven {
+        url = uri("https://raw.githubusercontent.com/watdafawx/Fox-UI/maven/")
+        content { includeGroup "io.github.watdafawx" }
+    }
+}
+```
+
+For offline builds, point a Maven repository at `rootProject.file('gradle/fox-ui')` and set `fox_ui_version` in gradle.properties.
 Use `jarJar(implementation("io.github.watdafawx:fox-ui-neoforge:${fox_ui_version}"))` on NeoForge and
 `include(modImplementation("io.github.watdafawx:fox-ui-fabric:${fox_ui_version}"))` on Fabric.
 A separate Mojang-mapped common module uses compileOnly with the NeoForge artifact.
