@@ -1,0 +1,60 @@
+plugins {
+    id 'fabric-loom' version '1.8-SNAPSHOT'
+    id 'maven-publish'
+}
+
+group = 'io.github.watdafawx'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+repositories {
+    maven { url = 'https://maven.parchmentmc.org/' }
+    maven { url = 'https://maven.neoforged.net/releases' }
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.21.1'
+    mappings loom.layered {
+        officialMojangMappings()
+        parchment('org.parchmentmc.data:parchment-1.21:2024.11.10@zip')
+    }
+    modImplementation 'net.fabricmc:fabric-loader:0.16.9'
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml']) { expand version: project.version }
+}
+
+// NeoForge runs Mojang names. Fabric needs the same classes remapped to intermediary.
+tasks.register('neoJar', Jar) {
+    archiveClassifier = 'neoforge'
+    from sourceSets.main.output
+    exclude 'fabric.mod.json'
+}
+jar { exclude 'META-INF/neoforge.mods.toml' }
+publishing {
+    publications {
+        ['neoforge': tasks.neoJar, 'fabric': tasks.remapJar].each { loader, output ->
+            create(loader, MavenPublication) {
+                artifactId = "fox-ui-$loader"
+                artifact(output) { classifier = null }
+            }
+        }
+    }
+    repositories { maven { url = layout.buildDirectory.dir('repo') } }
+}
+
+
+tasks.register('sourceBundle', Zip) {
+    archiveClassifier = 'source'
+    destinationDirectory = layout.buildDirectory.dir('repo')
+    from('.') {
+        include 'src/**', 'scripts/**', 'gradle/wrapper/**', 'gradlew*', '*.gradle', 'gradle.properties', 'README.md', 'LICENSE'
+    }
+}
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+tasks.register('bundle') {
+    dependsOn 'publish', 'sourceBundle'
+}

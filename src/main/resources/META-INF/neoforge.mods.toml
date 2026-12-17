@@ -1,0 +1,9 @@
+modLoader="lowcodefml"
+loaderVersion="[1,)"
+license="LGPL-3.0-only"
+[[mods]]
+modId="fox_ui"
+version="${version}"
+displayName="Fox UI"
+credits="Visual design inspired by Applied Energistics 2 by Team AppliedEnergistics and the AE2 Darkmode 1.4 resource pack."
+description="Shared client widgets, icons and themes for Minecraft 1.21.1."

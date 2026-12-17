@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "fox_ui",
+  "version": "${version}",
+  "name": "Fox UI",
+  "environment": "client",
+  "license": "LGPL-3.0-only",
+  "description": "Visual design inspired by Applied Energistics 2 by Team AppliedEnergistics and the AE2 Darkmode 1.4 resource pack.",
+  "depends": { "minecraft": "1.21.1", "java": ">=21" }
+}

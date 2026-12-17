@@ -1,0 +1,37 @@
+# Fox UI
+
+Shared Minecraft 1.21.1 client widgets for NeoForge and Fabric. Requires Java 21.
+Fox UI is bundled by each consuming mod. Players install their usual mods without a separate UI download.
+
+## Credits
+
+Applied Energistics 2 by Team AppliedEnergistics inspired the controls and layout. The AE2 Darkmode 1.4 resource pack inspired the dark theme. Fox UI reads active AE2 assets through the resource manager when present. Neither project is required or distributed here.
+
+Adapted from Fox’s Tweaks (MIT) and Shapewright (LGPLv3). See LICENSE and the notices in src/main/resources.
+
+## Build and update
+
+Run `./gradlew bundle` with JDK 21. The local Maven repository under `build/repo` contains the NeoForge JAR in Mojang mappings, the Fabric JAR in intermediary mappings, their POMs and a source ZIP.
+Use `./gradlew publishToMavenLocal` for local Maven development.
+
+Bump `version` in gradle.properties for each update. After building, run
+`pwsh -NoProfile -File scripts/Sync-FoxUI.ps1 ../foxs-tweaks ../botany-gardens ../shapewright`.
+Review the pinned files under each mod’s gradle/fox-ui and build each mod. Keep published versions immutable.
+The source archive beside each pin lets a fresh checkout rebuild Fox UI independently.
+
+## Add a mod
+
+Point a Maven repository at `rootProject.file('gradle/fox-ui')` and set `fox_ui_version` in gradle.properties.
+Use `jarJar(implementation("io.github.watdafawx:fox-ui-neoforge:${fox_ui_version}"))` on NeoForge and
+`include(modImplementation("io.github.watdafawx:fox-ui-fabric:${fox_ui_version}"))` on Fabric.
+A separate Mojang-mapped common module uses compileOnly with the NeoForge artifact.
+Use `io.github.watdafawx.foxui` from client code only.
+
+Load `GuiKitTheme.load(GuiKitTheme.Mode.AUTO)` once when opening a screen, and refresh after a theme or resource change.
+Pass a theme supplier to widgets. Keep saved choices, scale, translations, display menus and loader-specific popover routing in the mod.
+The widget gallery and AE2 theme checks run through Fox’s Tweaks with `build.bat runKitAe2Shot` on rig.
+
+## Artwork
+
+The toolbar uses `scripts/icons/kit_controls.svg`. Export it at 480 by 48 pixels to
+`src/main/resources/assets/fox_ui/textures/gui/kit_controls.png`. Keep the original monochrome sheet for the other icons.

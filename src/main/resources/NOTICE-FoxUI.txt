@@ -1,0 +1,3 @@
+Visual design inspired by Applied Energistics 2 by Team AppliedEnergistics and the AE2 Darkmode 1.4 resource pack.
+Widgets adapted from Fox’s Tweaks (MIT) and Shapewright (LGPLv3).
+AE2 and the resource pack are optional. Their textures are read from installed resources.
