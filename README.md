@@ -21,7 +21,7 @@ The source archive beside each pin lets a fresh checkout rebuild Fox UI independ
 
 ## Add a mod
 
-Releases publish to a public Maven repository. Add this to your Gradle build and set `fox_ui_version=1.0.0` in gradle.properties.
+Releases publish to a public Maven repository. Add this to your Gradle build and set `fox_ui_version=1.1.0` in gradle.properties.
 
 ```groovy
 repositories {
@@ -39,6 +39,10 @@ A separate Mojang-mapped common module uses compileOnly with the NeoForge artifa
 Use `io.github.watdafawx.foxui` from client code only.
 
 Load `GuiKitTheme.load(GuiKitTheme.Mode.AUTO)` once when opening a screen, and refresh after a theme or resource change.
+`GuiKitTheme.load(mode, true)` gives the Frosted Glass look (Light Glass or Dark Glass): translucent panels, insets, buttons,
+fields and popovers whose text stays readable over any world. Fill surfaces with the theme's `*Fill` fields (or `fillFor`) so they frost.
+Since 1.1.0 the kit also has `KitSegmentedControl`, `KitNumericStepper`, `KitCollapsibleHeader` and the icons
+`UNDO`, `REDO`, `LOCK`, `UNLOCK`, `CHEVRON_DOWN`, `CHEVRON_RIGHT` and `DICE`.
 Pass a theme supplier to widgets. Keep saved choices, scale, translations, display menus and loader-specific popover routing in the mod.
 The widget gallery and AE2 theme checks run through Fox’s Tweaks with `build.bat runKitAe2Shot` on rig.
 

@@ -52,7 +52,82 @@ public final class KitSprites {
         HELP(14),
         // All except SETTINGS below come from our own kit_icons_mono.png (96x16, one 16 px column each): white and grey glyphs, tinted with the
         // colour passed to drawIcon (the button text colour, so contrast is already handled). Same on every skin.
-        SUN(0), MOON(1), SETTINGS(15), STAR(3), STAR_OUTLINE(4), SLIDERS(5);
+        SUN(0), MOON(1), SETTINGS(15), STAR(3), STAR_OUTLINE(4), SLIDERS(5),
+        // Since 1.1.0: pixel masks (no sheet cell, so the owner's sheets stay untouched). '#' is the tint, '+' a 1 px shade of it.
+        UNDO(-1, 0,
+                "..#........",
+                ".##........",
+                "#########..",
+                "##########.",
+                ".##.....##.",
+                "..#......##",
+                ".........##",
+                "........##.",
+                "....#####..",
+                "....++++..."),
+        REDO(-1, 0,
+                "........#..",
+                "........##.",
+                "..#########",
+                ".##########",
+                ".##.....##.",
+                "##......#..",
+                "##.........",
+                ".##........",
+                "..#####....",
+                "...++++...."),
+        LOCK(-1, 0,
+                "..#####..",
+                ".##...##.",
+                ".##...##.",
+                ".##...##.",
+                "#########",
+                "#########",
+                "####.####",
+                "####.####",
+                "#########",
+                "+++++++++"),
+        UNLOCK(-1, 0,
+                "..#####..",
+                ".##...##.",
+                ".##...##.",
+                "......##.",
+                "#########",
+                "#########",
+                "####.####",
+                "####.####",
+                "#########",
+                "+++++++++"),
+        CHEVRON_DOWN(-1, 0,
+                "#.......#",
+                "##.....##",
+                ".##...##.",
+                "..##.##..",
+                "...###...",
+                "....#...."),
+        CHEVRON_RIGHT(-1, 0,
+                "##....",
+                ".##...",
+                "..##..",
+                "...##.",
+                "....##",
+                "...##.",
+                "..##..",
+                ".##...",
+                "##...."),
+        DICE(-1, 0,
+                ".##########.",
+                "############",
+                "##..####..##",
+                "##..####..##",
+                "############",
+                "#####..#####",
+                "#####..#####",
+                "############",
+                "##..####..##",
+                "##..####..##",
+                "############",
+                ".++++++++++.");
 
         final int u;
         final int v;
@@ -103,23 +178,35 @@ public final class KitSprites {
         drawMask(gg, icon.mask, x + (16 - icon.mask[0].length()) / 2, y + (16 - icon.mask.length) / 2, color);
     }
 
-    /** Draws a pixel mask one {@code fill} per run of set pixels. */
+    /** Draws a pixel mask one {@code fill} per run of set pixels: {@code #} in {@code color}, {@code +} in a darker shade of it. */
     public static void drawMask(GuiGraphics gg, String[] mask, int x, int y, int color) {
+        int shade = (color & 0xFF000000) | ((int) (((color >> 16) & 0xFF) * 0.62) << 16)
+                | ((int) (((color >> 8) & 0xFF) * 0.62) << 8) | (int) ((color & 0xFF) * 0.62);
         for (int row = 0; row < mask.length; row++) {
             String line = mask[row];
             int col = 0;
             while (col < line.length()) {
-                if (line.charAt(col) != '#') {
+                char c = line.charAt(col);
+                if (c != '#' && c != '+') {
                     col++;
                     continue;
                 }
                 int end = col;
-                while (end < line.length() && line.charAt(end) == '#')
+                while (end < line.length() && line.charAt(end) == c)
                     end++;
-                gg.fill(x + col, y + row, x + end, y + row + 1, color);
+                gg.fill(x + col, y + row, x + end, y + row + 1, c == '#' ? color : shade);
                 col = end;
             }
         }
+    }
+
+    /** Draws an icon at {@code scale} (e.g. 0.5 for a corner badge), its 16x16 cell's top left at {@code (x, y)}. */
+    public static void drawIcon(GuiGraphics gg, GuiKitTheme theme, Icon icon, float x, float y, float scale, int color) {
+        gg.pose().pushPose();
+        gg.pose().translate(x, y, 0);
+        gg.pose().scale(scale, scale, 1);
+        drawIcon(gg, theme, icon, 0, 0, color);
+        gg.pose().popPose();
     }
 
     /** AE2's 18x18 item slot cell: a recessed square, the same one the ME terminals use. */
@@ -128,7 +215,7 @@ public final class KitSprites {
             gg.blit(STATES, x, y, 18, 18, 192, 192, 18, 18, 256, 256);
             return;
         }
-        theme.drawInsetFrame(gg, x + 1, y + 1, 16, 16, theme.dark ? 0xFF1E2230 : 0xFF8C91A6);
+        theme.drawInsetFrame(gg, x + 1, y + 1, 16, 16, theme.glass ? theme.wellFill : theme.dark ? 0xFF1E2230 : 0xFF8C91A6);
     }
 
     /**
@@ -142,8 +229,11 @@ public final class KitSprites {
             return;
         }
         // Framed on top, left and bottom; the right edge is left open to meet the panel.
-        gg.fill(x, y, x + w, y + h, theme.dark ? 0xFF0E1016 : 0xFF3C3E50);
-        gg.fill(x + 1, y + 1, x + w, y + h - 1, theme.panelBg);
+        // Strips, not one fill under another: a translucent (glass) edge must not darken the fill behind it.
+        gg.fill(x, y, x + w, y + 1, theme.edge);
+        gg.fill(x, y + h - 1, x + w, y + h, theme.edge);
+        gg.fill(x, y + 1, x + 1, y + h - 1, theme.edge);
+        gg.fill(x + 1, y + 1, x + w, y + h - 1, theme.panelFill);
         gg.fill(x + 1, y + 1, x + w, y + 2, theme.dividerLight);
         gg.fill(x + 1, y + 1, x + 2, y + h - 1, theme.dividerLight);
         gg.fill(x + 1, y + h - 3, x + w, y + h - 1, theme.dividerDark);
