@@ -32,13 +32,15 @@ import net.minecraft.server.packs.resources.ResourceManager;
  * <p>Every text colour is verified against the actual background pixel it sits on and nudged to meet WCAG AA
  * (&ge; 4.5:1) when a resource pack's raw palette falls short.
  *
- * <p><b>Frosted glass</b> ({@link #load(Mode, boolean)} with {@code glass = true}): panels, insets, buttons, fields, rows and
- * popovers become translucent tinted glass with a bright 1 px top/left rim, a soft dark bottom/right rim and a faint sheen. It works
- * with Light and Dark; AE2's opaque textures cannot be frosted, so glass always uses the procedural geometry (AE2 still decides
- * which polarity Auto follows). Text colours are solved against the worst world behind the glass (white behind dark glass, black
- * behind light glass), so labels stay readable over any scene. The opaque surface fields ({@link #panelBg}, {@link #wellBg},
- * {@link #rowBg}, ...) then hold what the glass looks like over a typical darkened world; draw surfaces with the matching
- * {@code *Fill} fields (or {@link #fillFor}) so they stay translucent.
+ * <p><b>Frosted glass</b> ({@link #load(Mode, boolean)} with {@code glass = true}): flat, square, translucent surfaces with thin
+ * white edges and no bevels, bands or sheen. Dark glass is a smoked blue-grey ({@code #18202E} at 80 %), Light glass a pale one.
+ * Meant to sit on a blurred world ({@link KitBackdrop}). Anything picked or ON is a translucent blue with white text and a solid
+ * {@link #rowSelBorder accent} edge. AE2's opaque textures cannot be frosted, so glass always uses its own geometry (AE2 still
+ * decides which polarity Auto follows). Text colours are solved against both a white and a black world behind the glass, so labels
+ * stay readable over any scene, blurred or not. The opaque surface fields ({@link #panelBg}, {@link #wellBg}, {@link #rowBg}, ...)
+ * then hold what the glass looks like over a typical dimmed world; draw surfaces with the matching {@code *Fill} fields (or
+ * {@link #fillFor}) so they stay translucent. Surfaces that open on top of other widgets (menus, popovers) use
+ * {@link #drawPopover}, which is nearly solid so what is under them does not read through.
  */
 public final class GuiKitTheme {
     public enum Skin {
@@ -116,23 +118,16 @@ public final class GuiKitTheme {
     private static final ResourceLocation AE2_STATES = ResourceLocation.fromNamespaceAndPath("ae2", "textures/guis/states.png");
 
     /**
-     * Translucent glass surfaces. {@code worst} is the backdrop text contrast is solved against: the brightest world behind dark
-     * glass, the darkest behind light glass. Alphas stay high enough (about 75 %) that the tint, not the world, decides the colour.
+     * Frosted glass colours. {@code select} is the translucent blue of everything picked or ON and {@code accent} its solid edge;
+     * {@code knob} is the solid face of small handles that move over a track. {@code line} is the single thin divider.
      */
-    private record Glass(int edge, int panel, int rimHi, int rimLo, int sheen,
-                         int btn, int btnHover, int btnDisabled, int hoverRimHi,
-                         int field, int fieldDisabled, int well, int row, int rowHover, int rowSel,
-                         int overlay, int scrollTrack, int dividerDark, int dividerLight, int worst) {
-        /** What a surface looks like over the worst backdrop, stacked on {@code under} (itself already opaque). */
-        int worstOn(int fill, int under) {
-            return over(fill, under);
-        }
-
-        int worstPanel() {
-            return over(panel, worst);
-        }
-
-        /** What a surface looks like over a typical darkened world (Minecraft dims the world behind every screen). */
+    private record Glass(int panel, int panelEdge, int popover, int overlay,
+                         int btn, int btnHover, int btnDisabled, int btnEdge, int hoverEdge,
+                         int select, int accent,
+                         int field, int fieldDisabled, int fieldEdge,
+                         int well, int wellEdge, int row, int rowHover,
+                         int scrollTrack, int thumb, int knob, int line, int backdrop) {
+        /** What a surface looks like over a typical dimmed world. */
         int typical(int fill) {
             return over(fill, TYPICAL_BACKDROP);
         }
@@ -142,20 +137,39 @@ public final class GuiKitTheme {
         }
     }
 
-    /** The world behind a screen after vanilla's darkening gradient: what glass is usually seen over. */
-    private static final int TYPICAL_BACKDROP = 0xFF1C1D22;
+    /** The world behind a glass screen, blurred and dimmed: what glass is usually seen over. */
+    private static final int TYPICAL_BACKDROP = 0xFF3A4048;
 
     private static final Glass GLASS_DARK = new Glass(
-            0xD80A0C12, 0xC0161A24, 0x4CFFFFFF, 0x66000000, 0x1CFFFFFF,
-            0xB8343A4C, 0xC89CD3FF, 0x80202430, 0xE0DAFFFF,
-            0xC80C0E14, 0x900C0E14, 0x9C0C0F16, 0x701E2433, 0x9C2E3A55, 0xC89CD3FF,
-            0xCC141821, 0x900A0C12, 0x90000000, 0x30FFFFFF, 0xFFFFFFFF);
+            0xCC18202E, 0x40FFFFFF, 0xF418202E, 0xCC18202E,
+            0x1CFFFFFF, 0x407FB2F0, 0x0DFFFFFF, 0x2EFFFFFF, 0x73FFFFFF,
+            0xA62F74C4, 0xFF8CC4FF,
+            0x80090D15, 0x4D090D15, 0x33FFFFFF,
+            0x5C0A0F18, 0x24FFFFFF, 0x0FFFFFFF, 0x2BFFFFFF,
+            0x4D090D15, 0x66FFFFFF, 0xFFD5DEEC, 0x2EFFFFFF, 0x4D0A0E16);
 
+    // On pale glass a white line only shows round the panel itself; controls get an equally thin slate one.
     private static final Glass GLASS_LIGHT = new Glass(
-            0xC8394058, 0xC4E8EBF3, 0xD0FFFFFF, 0x40303850, 0x40FFFFFF,
-            0xC8F4F6FB, 0xD09CD3FF, 0x90A6ABBC, 0xF0DAFFFF,
-            0xC8FAFBFE, 0x90B4B8C6, 0x8CB4BAC9, 0x80DCE0EA, 0xA0E8F0FF, 0xC89CD3FF,
-            0xD0E6E9F1, 0x908C91A6, 0x70394058, 0xB0FFFFFF, 0xFF000000);
+            0xD6E9EDF5, 0xD9FFFFFF, 0xF6EEF1F7, 0xDCE9EDF5,
+            0x73FFFFFF, 0xD93A5F96, 0x4DAAB4C6, 0x5C5A6B88, 0x99FFFFFF,
+            0xD91F5AAE, 0xFF174A94,
+            0xB3FFFFFF, 0x59B4BCCB, 0x665A6B88,
+            0x3D5F7090, 0x4D5A6B88, 0x66FFFFFF, 0xB3FFFFFF,
+            0x335F7090, 0xB35A6B88, 0xFF5A6B88, 0x405A6B88, 0x330A0E16);
+
+    /**
+     * {@code raw} nudged until it has {@code ratio} contrast on a stack of translucent {@code layers} (bottom first), over a white
+     * or a black world, whichever is harder for it.
+     */
+    private static int onGlass(int raw, double ratio, int... layers) {
+        int hi = 0xFFFFFFFF, lo = 0xFF000000;
+        for (int layer : layers) {
+            hi = over(layer, hi);
+            lo = over(layer, lo);
+        }
+        int base = 0xFF000000 | raw;
+        return ensureContrast(base, contrastRatio(base, hi) < contrastRatio(base, lo) ? hi : lo, ratio);
+    }
 
     public final Skin skin;
     public final Mode mode;
@@ -249,6 +263,12 @@ public final class GuiKitTheme {
     /** AE2's 16x16 item slot: its face and the 1 px shade along its top. */
     public final int slotBg;
     public final int slotShade;
+    // ---- since 1.2.0 ----
+
+    /** A menu or popover that opens over other widgets: the panel colour, nearly solid when {@link #glass}. */
+    public final int popoverFill;
+    /** The dim over the world behind a screen: light when {@link #glass}, whose blur already sets the screen apart. */
+    public final int backdropFill;
     private final Glass glassPalette;
     private final Palette pal;
 
@@ -266,20 +286,11 @@ public final class GuiKitTheme {
         this.focusRing = focusRing;
         int panelBg = p.panel(), btnBg = p.rest().face(), btnHoverBg = p.hover().face(), btnDisabledBg = p.disabled().face();
         int fieldBg = p.field(), fieldDisabledBg = p.fieldDis();
-        this.insetRim = g != null ? g.rimHi : p.fieldFrame();
+        this.insetRim = g != null ? g.wellEdge : p.fieldFrame();
         this.slotBg = p.slot();
         this.slotShade = p.slotShade();
 
-        // Contrast is solved on these (the worst case behind glass); the public opaque fields hold the typical look.
-        int panelC = panelBg, btnC = btnBg, hoverC = btnHoverBg, disC = btnDisabledBg, fieldC = fieldBg, fieldDisC = fieldDisabledBg;
         if (g != null) {
-            int wp = g.worstPanel();
-            panelC = wp;
-            btnC = g.worstOn(g.btn, wp);
-            hoverC = g.worstOn(g.btnHover, wp);
-            disC = g.worstOn(g.btnDisabled, wp);
-            fieldC = g.worstOn(g.field, wp);
-            fieldDisC = g.worstOn(g.fieldDisabled, wp);
             panelBg = g.typical(g.panel);
             btnBg = g.typicalOnPanel(g.btn);
             btnHoverBg = g.typicalOnPanel(g.btnHover);
@@ -299,46 +310,60 @@ public final class GuiKitTheme {
         this.btnDisabledFill = g != null ? g.btnDisabled : btnDisabledBg;
         this.fieldFill = g != null ? g.field : fieldBg;
         this.fieldDisabledFill = g != null ? g.fieldDisabled : fieldDisabledBg;
-        this.edge = g != null ? g.edge : p.outline();
-        this.rimLight = g != null ? g.rimHi : p.rest().rim();
-        this.rimDark = g != null ? g.rimLo : p.rest().side();
+        this.popoverFill = g != null ? g.popover : panelBg;
+        this.backdropFill = g != null ? g.backdrop : 0x90000000;
+        this.edge = g != null ? g.panelEdge : p.outline();
+        this.rimLight = g != null ? g.btnEdge : p.rest().rim();
+        this.rimDark = g != null ? 0 : p.rest().side();
 
-        this.text = ensureContrast(rawText, panelC, 5.5);
-        this.muted = ensureContrast(rawMuted, panelC, 4.7);
-        this.error = ensureContrast(rawError, panelC, 4.8);
-        // AE2 separates areas with its panel's own two tones: the shade below, the lit rim above.
-        this.dividerDark = g != null ? g.dividerDark : p.panelShade();
-        this.dividerLight = g != null ? g.dividerLight : p.panelHi();
+        this.text = g != null ? onGlass(rawText, 5.5, g.panel) : ensureContrast(rawText, panelBg, 5.5);
+        this.muted = g != null ? onGlass(rawMuted, 4.7, g.panel) : ensureContrast(rawMuted, panelBg, 4.7);
+        this.error = g != null ? onGlass(rawError, 4.8, g.panel) : ensureContrast(rawError, panelBg, 4.8);
+        // AE2 separates areas with its panel's own two tones: the shade below, the lit rim above. Glass has one thin line.
+        this.dividerDark = g != null ? g.line : p.panelShade();
+        this.dividerLight = g != null ? 0 : p.panelHi();
 
-        boolean btnIsDark = relativeLuminance(btnC) < 0.25;
-        boolean hoverIsDark = relativeLuminance(hoverC) < 0.25;
-        boolean disIsDark = relativeLuminance(disC) < 0.25;
-        this.btnText = ensureContrast(btnIsDark ? 0xFFF2F2F2 : 0xFF1D1E2A, btnC, 5.0);
-        // AE2's own hover ink (517497) on its light-blue face, darkened just enough to read.
-        this.btnHoverText = ensureContrast(hoverIsDark ? 0xFFF5F8FF : AE2_SELECT_INK, hoverC, 5.0);
-        this.btnDisabledText = ensureContrast(disIsDark ? 0xFFAAB0C4 : 0xFF232534, disC, 4.6);
+        if (g != null) {
+            this.btnText = onGlass(dark ? 0xFFF5F8FF : 0xFF1D1E2A, 5.0, g.panel, g.btn);
+            // Hovered and picked faces are both blue: white text on either.
+            this.btnHoverText = 0xFFFFFFFF;
+            this.btnDisabledText = onGlass(dark ? 0xFFAAB0C4 : 0xFF4A5064, 4.6, g.panel, g.btnDisabled);
+            this.fieldText = onGlass(rawFieldText, 5.5, g.panel, g.field);
+            this.fieldDisabledText = onGlass(dark ? 0xFFC2C7D6 : 0xFF232534, 4.8, g.panel, g.fieldDisabled);
+            this.fieldHint = onGlass(dark ? 0xFF8D95AA : 0xFF474C60, 4.5, g.panel, g.field);
+        } else {
+            boolean btnIsDark = relativeLuminance(btnBg) < 0.25;
+            boolean hoverIsDark = relativeLuminance(btnHoverBg) < 0.25;
+            boolean disIsDark = relativeLuminance(btnDisabledBg) < 0.25;
+            this.btnText = ensureContrast(btnIsDark ? 0xFFF2F2F2 : 0xFF1D1E2A, btnBg, 5.0);
+            // AE2's own hover ink (517497) on its light-blue face, darkened just enough to read.
+            this.btnHoverText = ensureContrast(hoverIsDark ? 0xFFF5F8FF : AE2_SELECT_INK, btnHoverBg, 5.0);
+            this.btnDisabledText = ensureContrast(disIsDark ? 0xFFAAB0C4 : 0xFF232534, btnDisabledBg, 4.6);
 
-        boolean fldIsDark = relativeLuminance(fieldC) < 0.25;
-        boolean fldDisIsDark = relativeLuminance(fieldDisC) < 0.25;
-        this.fieldText = ensureContrast(fldIsDark ? rawFieldText : 0xFF1A1C28, fieldC, 5.5);
-        this.fieldDisabledText = ensureContrast(fldDisIsDark ? 0xFFC2C7D6 : 0xFF232534, fieldDisC, 4.8);
-        this.fieldHint = ensureContrast(fldIsDark ? 0xFF8D95AA : 0xFF474C60, fieldC, 4.5);
+            boolean fldIsDark = relativeLuminance(fieldBg) < 0.25;
+            boolean fldDisIsDark = relativeLuminance(fieldDisabledBg) < 0.25;
+            this.fieldText = ensureContrast(fldIsDark ? rawFieldText : 0xFF1A1C28, fieldBg, 5.5);
+            this.fieldDisabledText = ensureContrast(fldDisIsDark ? 0xFFC2C7D6 : 0xFF232534, fieldDisabledBg, 4.8);
+            this.fieldHint = ensureContrast(fldIsDark ? 0xFF8D95AA : 0xFF474C60, fieldBg, 4.5);
+        }
 
         // ON / OFF pills speak AE2's switch language: ON is the light-blue selection face, OFF the sunken (disabled) field.
-        this.pillOnBg = p.hover().face();
-        this.pillOnBorder = p.outline();
-        this.pillOnText = ensureContrast(AE2_SELECT_INK, pillOnBg, 5.0);
-        this.pillOffBg = p.fieldDis();
-        this.pillOffBorder = p.outline();
-        this.pillOffText = ensureContrast(dark ? 0xFFCBCCD4 : 0xFFDEDFE3, pillOffBg, 5.0);
-        this.pillDisBg = p.disabled().face();
-        this.pillDisBorder = p.outline();
-        this.pillDisOnText = ensureContrast(AE2_SELECT.face(), pillDisBg, 4.5);
-        this.pillDisOffText = ensureContrast(dark ? 0xFF8E8E8E : 0xFFCBCCD4, pillDisBg, 4.5);
+        // On glass they are solid chips in the glass tones: ON the selection blue with white text and the accent edge.
+        this.pillOnBg = g != null ? g.typicalOnPanel(g.select) : p.hover().face();
+        this.pillOnBorder = g != null ? g.accent : p.outline();
+        this.pillOnText = ensureContrast(g != null ? 0xFFFFFFFF : AE2_SELECT_INK, pillOnBg, 5.0);
+        this.pillOffBg = g != null ? fieldBg : p.fieldDis();
+        this.pillOffBorder = g != null ? over(g.fieldEdge, fieldBg) : p.outline();
+        this.pillOffText = ensureContrast(dark ? 0xFFCBCCD4 : g != null ? 0xFF474C60 : 0xFFDEDFE3, pillOffBg, 5.0);
+        this.pillDisBg = g != null ? btnDisabledBg : p.disabled().face();
+        this.pillDisBorder = g != null ? over(g.btnEdge, btnDisabledBg) : p.outline();
+        this.pillDisOnText = ensureContrast(g != null ? g.accent : AE2_SELECT.face(), pillDisBg, 4.5);
+        this.pillDisOffText = ensureContrast(dark ? 0xFF8E8E8E : g != null ? 0xFF4A5064 : 0xFFCBCCD4, pillDisBg, 4.5);
 
-        this.accentGold = ensureContrast(dark ? 0xFFFFC94D : 0xFF8F5200, panelC, 4.7);
-        this.accentGreen = ensureContrast(dark ? 0xFF66EE88 : 0xFF116B2D, panelC, 4.7);
-        this.accentBlue = ensureContrast(dark ? 0xFF7CC8FF : 0xFF16569C, panelC, 4.7);
+        int gold = dark ? 0xFFFFC94D : 0xFF8F5200, green = dark ? 0xFF66EE88 : 0xFF116B2D, blue = dark ? 0xFF7CC8FF : 0xFF16569C;
+        this.accentGold = g != null ? onGlass(gold, 4.7, g.panel) : ensureContrast(gold, panelBg, 4.7);
+        this.accentGreen = g != null ? onGlass(green, 4.7, g.panel) : ensureContrast(green, panelBg, 4.7);
+        this.accentBlue = g != null ? onGlass(blue, 4.7, g.panel) : ensureContrast(blue, panelBg, 4.7);
 
         // A recessed list in AE2's own tones: the well is a sunken field, rows are slot faces, the hovered row rises to the panel
         // colour (as AE2's focused tab does) and the picked one takes the light-blue selection face.
@@ -346,16 +371,11 @@ public final class GuiKitTheme {
         int rowBg = p.slot();
         int rowHoverBg = p.panel();
         int rowSelBg = p.hover().face();
-        int rowC = rowBg, rowSelC = rowSelBg;
         if (g != null) {
-            int worstWell = g.worstOn(g.well, panelC);
-            rowC = g.worstOn(g.row, worstWell);
-            rowSelC = g.worstOn(g.rowSel, worstWell);
-            int typicalWell = g.typicalOnPanel(g.well);
-            wellBg = typicalWell;
-            rowBg = over(g.row, typicalWell);
-            rowHoverBg = over(g.rowHover, typicalWell);
-            rowSelBg = over(g.rowSel, typicalWell);
+            wellBg = g.typicalOnPanel(g.well);
+            rowBg = over(g.row, wellBg);
+            rowHoverBg = over(g.rowHover, wellBg);
+            rowSelBg = over(g.select, wellBg);
         }
         this.wellBg = wellBg;
         this.rowBg = rowBg;
@@ -364,32 +384,41 @@ public final class GuiKitTheme {
         this.wellFill = g != null ? g.well : wellBg;
         this.rowFill = g != null ? g.row : rowBg;
         this.rowHoverFill = g != null ? g.rowHover : rowHoverBg;
-        this.rowSelFill = g != null ? g.rowSel : rowSelBg;
-        // AE2's selection blue; on a light panel its ink blue, so a selection frame still stands out (>= 3:1).
-        this.rowSelBorder = dark ? p.hover().face() : AE2_SELECT_INK;
-        this.rowText = ensureContrast(dark ? 0xFFEDF0F7 : 0xFF1D1F2C, rowC, 5.5);
-        this.rowMuted = ensureContrast(dark ? 0xFF9EA6BC : 0xFF42475B, rowC, 4.7);
-        this.rowSelText = ensureContrast(dark ? 0xFFF5F8FF : 0xFF10243C, rowSelC, 5.5);
-        this.rowAccentGold = ensureContrast(dark ? 0xFFFFCA4F : 0xFF7C4400, rowSelC, 4.7);
-        this.rowAccentGreen = ensureContrast(dark ? 0xFF6AFF90 : 0xFF0E6028, rowC, 4.7);
+        this.rowSelFill = g != null ? g.select : rowSelBg;
+        int rText = dark ? 0xFFEDF0F7 : 0xFF1D1F2C, rMuted = dark ? 0xFF9EA6BC : 0xFF42475B;
+        int rGold = dark ? 0xFFFFCA4F : 0xFF7C4400, rGreen = dark ? 0xFF6AFF90 : 0xFF0E6028;
+        if (g != null) {
+            this.rowSelBorder = g.accent;
+            // The harder of the two rows: the hovered one for light text, the resting one for dark text.
+            int row = dark ? g.rowHover : g.row;
+            this.rowText = onGlass(rText, 5.5, g.panel, g.well, row);
+            this.rowMuted = onGlass(rMuted, 4.7, g.panel, g.well, row);
+            this.rowSelText = 0xFFFFFFFF;
+            this.rowAccentGold = onGlass(rGold, 4.7, g.panel, g.well, row);
+            this.rowAccentGreen = onGlass(rGreen, 4.7, g.panel, g.well, row);
+        } else {
+            // AE2's selection blue; on a light panel its ink blue, so a selection frame still stands out (>= 3:1).
+            this.rowSelBorder = dark ? p.hover().face() : AE2_SELECT_INK;
+            this.rowText = ensureContrast(rText, rowBg, 5.5);
+            this.rowMuted = ensureContrast(rMuted, rowBg, 4.7);
+            this.rowSelText = ensureContrast(dark ? 0xFFF5F8FF : 0xFF10243C, rowSelBg, 5.5);
+            this.rowAccentGold = ensureContrast(rGold, rowSelBg, 4.7);
+            this.rowAccentGreen = ensureContrast(rGreen, rowBg, 4.7);
+        }
         this.scrollTrack = g != null ? g.scrollTrack : p.field();
-        this.scrollThumb = p.rest().face();
+        this.scrollThumb = g != null ? g.typicalOnPanel(g.thumb) : p.rest().face();
 
         // Compact overlay box (for ToggleScreen — stays tight and tooltip-like, never a bulky modal panel)
-        int overlayBg = (0xF2 << 24) | (p.panel() & 0xFFFFFF);
-        int overlayC = overlayBg;
-        if (g != null) {
-            overlayC = over(g.overlay, g.worst);
-            overlayBg = (g.overlay & 0xFF000000) | (g.typical(g.overlay) & 0xFFFFFF);
-        }
-        this.overlayBg = overlayBg;
+        this.overlayBg = g != null ? (g.overlay & 0xFF000000) | (g.typical(g.overlay) & 0xFFFFFF)
+                : (0xF2 << 24) | (p.panel() & 0xFFFFFF);
         this.overlayFill = g != null ? g.overlay : overlayBg;
-        this.overlayOuter = g != null ? g.edge : p.outline();
-        this.overlayInner = g != null ? g.rimHi : p.panelHi();
-        this.overlayText = ensureContrast(dark ? 0xFFF0F3FA : 0xFF1E202E, overlayC, 6.0);
-        this.overlayMuted = ensureContrast(dark ? 0xFFA2AAC0 : 0xFF494E64, overlayC, 4.8);
-        this.overlayAccent = ensureContrast(dark ? 0xFFFFC94D : 0xFF8E4D00, overlayC, 4.8);
-        this.overlayHover = (0x50 << 24) | (p.hover().face() & 0xFFFFFF);
+        this.overlayOuter = g != null ? g.panelEdge : p.outline();
+        this.overlayInner = g != null ? 0 : p.panelHi();
+        int oText = dark ? 0xFFF0F3FA : 0xFF1E202E, oMuted = dark ? 0xFFA2AAC0 : 0xFF494E64, oAccent = dark ? 0xFFFFC94D : 0xFF8E4D00;
+        this.overlayText = g != null ? onGlass(oText, 6.0, g.overlay) : ensureContrast(oText, overlayBg, 6.0);
+        this.overlayMuted = g != null ? onGlass(oMuted, 4.8, g.overlay) : ensureContrast(oMuted, overlayBg, 4.8);
+        this.overlayAccent = g != null ? onGlass(oAccent, 4.8, g.overlay) : ensureContrast(oAccent, overlayBg, 4.8);
+        this.overlayHover = g != null ? g.rowHover : (0x50 << 24) | (p.hover().face() & 0xFFFFFF);
     }
 
     /**
@@ -467,14 +496,8 @@ public final class GuiKitTheme {
             }
         }
 
-        if (glass) {
-            boolean dark = mode == Mode.DARK || (mode == Mode.AUTO && (!hasAe2 || packIsDark));
-            return dark
-                    ? new GuiKitTheme(Skin.PROCEDURAL_DARK, mode, hasAe2, packIsDark, true, PAL_DARK,
-                            0xFFF2F4FA, 0xFFC4CAD8, 0xFFFF9C9C, 0xFFF2F4FA, AE2_SELECT.face(), GLASS_DARK)
-                    : new GuiKitTheme(Skin.PROCEDURAL_LIGHT, mode, hasAe2, packIsDark, false, PAL_LIGHT,
-                            0xFF20222E, 0xFF3E4256, 0xFF9A1A00, 0xFF1A1C28, AE2_SELECT_INK, GLASS_LIGHT);
-        }
+        if (glass)
+            return frosted(mode, hasAe2, packIsDark, mode == Mode.DARK || (mode == Mode.AUTO && (!hasAe2 || packIsDark)));
 
         Skin skin;
         if (mode == Mode.AUTO) {
@@ -495,6 +518,19 @@ public final class GuiKitTheme {
             case PROCEDURAL_DARK -> new GuiKitTheme(Skin.PROCEDURAL_DARK, mode, hasAe2, packIsDark, true, PAL_DARK,
                     0xFFF2F2F2, 0xFFCBCCD4, 0xFFFF9090, 0xFFF2F2F2, AE2_SELECT.face(), null);
         };
+    }
+
+    /** The Frosted Glass theme without looking at the resource packs (glass samples no textures). Since 1.2.0. */
+    public static GuiKitTheme frosted(boolean dark) {
+        return frosted(dark ? Mode.DARK : Mode.LIGHT, false, true, dark);
+    }
+
+    private static GuiKitTheme frosted(Mode mode, boolean hasAe2, boolean packIsDark, boolean dark) {
+        return dark
+                ? new GuiKitTheme(Skin.PROCEDURAL_DARK, mode, hasAe2, packIsDark, true, PAL_DARK,
+                        0xFFF2F4FA, 0xFFC4CAD8, 0xFFFF9C9C, 0xFFF2F4FA, GLASS_DARK.accent, GLASS_DARK)
+                : new GuiKitTheme(Skin.PROCEDURAL_LIGHT, mode, hasAe2, packIsDark, false, PAL_LIGHT,
+                        0xFF20222E, 0xFF3E4256, 0xFF9A1A00, 0xFF1A1C28, GLASS_LIGHT.accent, GLASS_LIGHT);
     }
 
     /** Reads every surface colour from the active AE2 pack's own textures, falling back to {@code fb} per pixel. */
@@ -522,7 +558,7 @@ public final class GuiKitTheme {
 
     public void drawPanel(GuiGraphics gg, int x, int y, int w, int h) {
         if (glassPalette != null) {
-            drawGlass(gg, x, y, w, h, glassPalette.panel, true);
+            pane(gg, x, y, w, h, glassPalette.panel, glassPalette.panelEdge);
             return;
         }
         if (skin == Skin.AE2_TEXTURES)
@@ -532,10 +568,21 @@ public final class GuiKitTheme {
             keycap(gg, x, y, w, h, 2, pal.outline(), pal.panelHi(), pal.panel(), pal.panelShade());
     }
 
+    /**
+     * A menu or popover that opens over other widgets: {@link #drawPanel}, but nearly solid when {@link #glass}, so the labels under
+     * it do not read through. Since 1.2.0.
+     */
+    public void drawPopover(GuiGraphics gg, int x, int y, int w, int h) {
+        if (glassPalette != null)
+            pane(gg, x, y, w, h, popoverFill, glassPalette.panelEdge);
+        else
+            drawPanel(gg, x, y, w, h);
+    }
+
     /** Tight tooltip-proportioned floating overlay frame (outer 1px dark line + inner 1px bevel + translucent fill). */
     public void drawOverlayBox(GuiGraphics gg, int x, int y, int w, int h) {
         if (glassPalette != null) {
-            drawGlass(gg, x, y, w, h, glassPalette.overlay, false);
+            pane(gg, x, y, w, h, glassPalette.overlay, glassPalette.panelEdge);
             return;
         }
         gg.fill(x, y, x + w, y + h, overlayBg);
@@ -550,7 +597,8 @@ public final class GuiKitTheme {
     /**
      * A button face in AE2's language. Resting: the grey key. Hovered: the light-blue key pressed 1 px. Selected (a picked tab,
      * tool or toggle): the light-blue key standing at full height, as AE2's focused toolbar button. Disabled: the flat low key.
-     * There is no outline, underline or other accent: the face colour alone says what the button is doing.
+     * There is no outline, underline or other accent: the face colour alone says what the button is doing. Frosted Glass draws
+     * flat faces instead ({@link #drawKey}), where a selected one also has the accent edge.
      */
     public void drawButtonBg(GuiGraphics gg, int x, int y, int w, int h, boolean active, boolean hovered, boolean selected) {
         if (glassPalette == null && skin == Skin.AE2_TEXTURES) {
@@ -572,34 +620,94 @@ public final class GuiKitTheme {
     public enum KeyState { REST, HOVER, SELECTED, DISABLED }
 
     /**
-     * Draws a raised key procedurally in this theme's colours (frosted when {@link #glass}): the geometry of AE2's
+     * Draws a raised key procedurally in this theme's colours (a flat pane when {@link #glass}): the geometry of AE2's
      * {@code button*.png} sprites. Resting keys have a 3 px side band, hovered ones are pressed 1 px with a 2 px band, selected
      * ones stand at full height with a 2 px band, disabled ones are flat with a 1 px band.
      */
     public void drawKey(GuiGraphics gg, int x, int y, int w, int h, KeyState state) {
+        if (glassPalette != null) {
+            pane(gg, x, y, w, h, glassFace(state), switch (state) {
+                case REST -> glassPalette.btnEdge;
+                case HOVER -> glassPalette.hoverEdge;
+                case SELECTED -> glassPalette.accent;
+                case DISABLED -> glassPalette.wellEdge;
+            });
+            return;
+        }
         Key k = switch (state) {
             case REST -> pal.rest();
             case HOVER, SELECTED -> pal.hover();
             case DISABLED -> pal.disabled();
         };
         int outline = k.outline(), rim = k.rim(), face = k.face(), side = k.side();
-        Glass g = glassPalette;
-        if (g != null) {
-            outline = g.edge;
-            rim = state == KeyState.REST ? g.rimHi : state == KeyState.DISABLED ? g.rimLo : g.hoverRimHi;
-            face = switch (state) {
-                case REST -> g.btn;
-                case HOVER, SELECTED -> g.btnHover;
-                case DISABLED -> g.btnDisabled;
-            };
-            side = g.rimLo;
-        }
         switch (state) {
             case REST -> keycap(gg, x, y, w, h, 3, outline, rim, face, side);
             case HOVER -> keycap(gg, x, y + 1, w, h - 1, 2, outline, rim, face, side);
             case SELECTED -> keycap(gg, x, y, w, h, 2, outline, rim, face, side);
             case DISABLED -> keycap(gg, x, y, w, h, 1, outline, rim, face, side);
         }
+    }
+
+    private int glassFace(KeyState state) {
+        return switch (state) {
+            case REST -> glassPalette.btn;
+            case HOVER -> glassPalette.btnHover;
+            case SELECTED -> glassPalette.select;
+            case DISABLED -> glassPalette.btnDisabled;
+        };
+    }
+
+    /**
+     * The faces of a connected strip of keys on glass ({@link #glass} only): one thin frame round all of them, one thin line between
+     * two neighbours (never doubled, so it stays even), the picked one in the selection blue with the accent edge. {@code bounds}
+     * holds the left x of every segment, then the right end; {@code selected} and {@code hovered} may be -1. Since 1.2.0.
+     */
+    public void drawGlassStrip(GuiGraphics gg, int y, int h, int[] bounds, int selected, int hovered, boolean active) {
+        int n = bounds.length - 1;
+        int right = bounds[n];
+        boolean picked = active && selected >= 0 && selected < n;
+        // The accent frame takes the place of the strip's own lines, so a translucent line never shows under it.
+        int sx0 = picked ? bounds[selected] - 1 : right + 1;
+        int sx1 = picked ? (selected == n - 1 ? right + 1 : bounds[selected + 1]) : right + 1;
+        for (int i = 0; i < n; i++) {
+            KeyState state = !active ? KeyState.DISABLED : i == selected ? KeyState.SELECTED : i == hovered ? KeyState.HOVER : KeyState.REST;
+            int x1 = i == n - 1 ? right : bounds[i + 1] - 1;
+            gg.fill(bounds[i], y + 1, x1, y + h - 1, glassFace(state));
+            if (i < n - 1 && x1 != sx0 && x1 != sx1 - 1)
+                gg.fill(x1, y + 1, x1 + 1, y + h - 1, glassPalette.btnEdge);
+        }
+        int x0 = bounds[0] - 1, edge = glassPalette.btnEdge;
+        for (int ly : new int[]{y, y + h - 1}) {
+            if (sx0 > x0)
+                gg.fill(x0, ly, sx0, ly + 1, edge);
+            if (sx1 < right + 1)
+                gg.fill(sx1, ly, right + 1, ly + 1, edge);
+        }
+        if (sx0 > x0)
+            gg.fill(x0, y + 1, x0 + 1, y + h - 1, edge);
+        if (!picked || sx1 < right + 1)
+            gg.fill(right, y + 1, right + 1, y + h - 1, edge);
+        if (picked)
+            frame(gg, sx0, y, sx1 - sx0, h, glassPalette.accent);
+    }
+
+    /** The handle of a slider. Solid on glass, so its track does not show through; a button face otherwise. Since 1.2.0. */
+    public void drawHandle(GuiGraphics gg, int x, int y, int w, int h, boolean active, boolean hot, boolean selected) {
+        if (glassPalette != null)
+            pane(gg, x, y, w, h, active ? glassPalette.knob : scrollThumb,
+                    active && (hot || selected) ? glassPalette.accent : glassPalette.btnEdge);
+        else
+            drawButtonBg(gg, x, y, w, h, active, hot, selected);
+    }
+
+    /** A flat glass surface: a fill inside a 1 px edge, as strips that never overlap, so both translucent colours stay even. */
+    private static void pane(GuiGraphics gg, int x, int y, int w, int h, int fill, int edge) {
+        if (w < 3 || h < 3) {
+            gg.fill(x, y, x + w, y + h, fill);
+            return;
+        }
+        frame(gg, x, y, w, h, edge);
+        gg.fill(x + 1, y + 1, x + w - 1, y + h - 1, fill);
     }
 
     /**
@@ -631,27 +739,32 @@ public final class GuiKitTheme {
      */
     public void drawSwitch(GuiGraphics gg, int x, int y, boolean on, boolean hot) {
         Glass g = glassPalette;
-        int outline = g != null ? g.edge : pal.outline();
+        if (g != null) {
+            // Flat: a track of the same size with a solid square knob inside it.
+            pane(gg, x, y, 22, 12, on ? g.select : g.field, on ? g.accent : hot ? g.hoverEdge : g.fieldEdge);
+            int kx = on ? x + 12 : x + 2;
+            gg.fill(kx, y + 2, kx + 8, y + 10, on ? 0xFFFFFFFF : g.knob);
+            return;
+        }
+        int outline = pal.outline();
         int knobX = on ? x + 10 : x;
         int trackX0 = on ? x : x + 11, trackX1 = on ? x + 11 : x + 22;
         // Track: 1 px lower than the knob, outlined on its three free sides, then its face.
         gg.fill(trackX0, y + 1, trackX1, y + 2, outline);
         gg.fill(trackX0, y + 11, trackX1, y + 12, outline);
         gg.fill(on ? x : x + 21, y + 2, on ? x + 1 : x + 22, y + 11, outline);
-        int face = on ? (g != null ? g.btnHover : pal.hover().face()) : (g != null ? g.fieldDisabled : pal.disabled().face());
-        gg.fill(on ? x + 1 : x + 12, y + 2, on ? x + 10 : x + 21, y + 11, face);
+        gg.fill(on ? x + 1 : x + 12, y + 2, on ? x + 10 : x + 21, y + 11, on ? pal.hover().face() : pal.disabled().face());
         if (on) {
-            gg.fill(x + 5, y + 4, x + 6, y + 9, g != null ? g.hoverRimHi : pal.hover().rim());
+            gg.fill(x + 5, y + 4, x + 6, y + 9, pal.hover().rim());
         } else {
-            int ring = g != null ? g.rimHi : pal.disabled().rim();
+            int ring = pal.disabled().rim();
             gg.fill(x + 15, y + 4, x + 18, y + 5, ring);
             gg.fill(x + 15, y + 8, x + 18, y + 9, ring);
             gg.fill(x + 14, y + 5, x + 15, y + 8, ring);
             gg.fill(x + 18, y + 5, x + 19, y + 8, ring);
         }
         Key k = pal.rest();
-        int rim = hot ? (g != null ? g.hoverRimHi : pal.hover().rim()) : (g != null ? g.rimHi : k.rim());
-        keycap(gg, knobX, y, 12, 12, 2, outline, rim, g != null ? g.btn : k.face(), g != null ? g.rimLo : k.side());
+        keycap(gg, knobX, y, 12, 12, 2, outline, hot ? pal.hover().rim() : k.rim(), k.face(), k.side());
     }
 
     /**
@@ -660,22 +773,28 @@ public final class GuiKitTheme {
      */
     public void drawTickBox(GuiGraphics gg, int x, int y, boolean checked, boolean hot) {
         Glass g = glassPalette;
-        int outline = g != null ? g.edge : pal.outline();
+        if (g != null) {
+            pane(gg, x + 1, y + 1, 12, 12, checked ? g.select : g.field, checked ? g.accent : hot ? g.hoverEdge : g.fieldEdge);
+            if (checked)
+                gg.fill(x + 5, y + 5, x + 9, y + 9, 0xFFFFFFFF);
+            return;
+        }
+        int outline = pal.outline();
         if (!checked) {
             Key k = pal.rest();
-            int rim = hot ? (g != null ? g.hoverRimHi : pal.hover().rim()) : (g != null ? g.rimHi : k.rim());
-            keycap(gg, x + 1, y + 1, 12, 12, 2, outline, rim, g != null ? g.btn : k.face(), g != null ? g.rimLo : k.side());
+            keycap(gg, x + 1, y + 1, 12, 12, 2, outline, hot ? pal.hover().rim() : k.rim(), k.face(), k.side());
             return;
         }
         Key k = pal.hover();
-        int rim = g != null ? g.hoverRimHi : k.rim();
-        keycap(gg, x + 1, y + 2, 12, 11, 1, outline, rim, g != null ? g.btnHover : k.face(), g != null ? g.rimLo : k.side());
+        keycap(gg, x + 1, y + 2, 12, 11, 1, outline, k.rim(), k.face(), k.side());
         gg.fill(x + 5, y + 5, x + 9, y + 6, btnHoverText);
-        gg.fill(x + 5, y + 6, x + 9, y + 9, rim);
+        gg.fill(x + 5, y + 6, x + 9, y + 9, k.rim());
     }
 
     /** Vertical text offset from the centred baseline: resting -1, hovered 0, disabled +1, following AE2's lowered button surface. */
     public int buttonTextYOffset(boolean active, boolean hovered) {
+        if (glass)
+            return 0; // flat faces: the whole face is the surface
         // Measured on AE2's own 20 px button sprites: the lit top surface is rows 1-15 resting, 2-16 hovered, 3-17 disabled, so text
         // (centred at (h-7)/2) sits 1 px low resting and 1 px high disabled. It follows the lit surface, not the whole sprite.
         return active && hovered ? 0 : -1;
@@ -697,10 +816,7 @@ public final class GuiKitTheme {
      */
     public void drawFieldBg(GuiGraphics gg, int x, int y, int w, int h, boolean editable, boolean focused) {
         if (glassPalette != null) {
-            Glass g = glassPalette;
-            frame(gg, x, y, w, h, g.rimHi);
-            gg.fill(x + 1, y + 1, x + w - 1, y + h - 1, editable ? g.field : g.fieldDisabled);
-            gg.fill(x + 1, y + 1, x + w - 1, y + Math.min(3, h - 1), g.rimLo);
+            pane(gg, x, y, w, h, editable ? glassPalette.field : glassPalette.fieldDisabled, glassPalette.fieldEdge);
             return;
         }
         if (skin == Skin.AE2_TEXTURES) {
@@ -724,20 +840,21 @@ public final class GuiKitTheme {
 
     /**
      * Draws a sunken area (an AE2 slot grid, scroll track or monitor cutout) for previews, lists and inset readouts: the lit 1 px
-     * {@link #insetRim} all round, one pixel outside the given rectangle, the fill, and a 1 px shade along its top edge.
+     * {@link #insetRim} all round, one pixel outside the given rectangle, the fill, and a 1 px shade along its top edge (none on
+     * glass, which is flat). A fill that is not one of the theme's surfaces, such as a preview's backing, is drawn as given: opaque.
      */
     public void drawInsetFrame(GuiGraphics gg, int x, int y, int w, int h, int innerBg) {
-        int rim = insetRim;
+        frame(gg, x - 1, y - 1, w + 2, h + 2, insetRim);
+        if (glass) {
+            gg.fill(x, y, x + w, y + h, fillFor(innerBg));
+            return;
+        }
         int shade = over(dark ? 0x38000000 : 0x24000000, 0xFF000000 | innerBg);
-        if (glassPalette != null) {
-            innerBg = fillFor(innerBg);
-            shade = glassPalette.rimLo;
-        } else if (innerBg == pal.slot()) {
+        if (innerBg == pal.slot()) {
             shade = pal.slotShade();
         } else if (innerBg == pal.field()) {
             shade = pal.fieldShade();
         }
-        frame(gg, x - 1, y - 1, w + 2, h + 2, rim);
         gg.fill(x, y, x + w, y + h, innerBg);
         if (h >= 3)
             gg.fill(x, y, x + w, y + 1, shade);
@@ -756,14 +873,6 @@ public final class GuiKitTheme {
         gg.fill(x, y + h - 1, x + w, y + h, color);
         gg.fill(x, y + 1, x + 1, y + h - 1, color);
         gg.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
-    }
-
-    /** A frosted glass pane in AE2's panel geometry: outer edge, lit rim all round, translucent tint, top sheen, shaded bottom band. */
-    private void drawGlass(GuiGraphics gg, int x, int y, int w, int h, int fill, boolean sheen) {
-        Glass g = glassPalette;
-        keycap(gg, x, y, w, h, 2, g.edge, g.rimHi, fill, g.rimLo);
-        if (sheen && h > 10)
-            gg.fillGradient(x + 2, y + 2, x + w - 2, y + 2 + Math.min(h - 8, 24), g.sheen, g.sheen & 0x00FFFFFF);
     }
 
     /** Draws a backlit recessed pill badge (12 px tall leaves room for lowercase descenders). */
@@ -790,16 +899,15 @@ public final class GuiKitTheme {
      * nothing to scroll, the flat disabled key one pixel shorter. AE2 gives it no hover state.
      */
     public void drawScroller(GuiGraphics gg, int x, int y, int w, int h, boolean live) {
-        Glass g = glassPalette;
+        if (glassPalette != null) {
+            gg.fill(x + 1, y, x + w - 1, y + h, live ? glassPalette.thumb : glassPalette.btnDisabled);
+            return;
+        }
         Key k = live ? pal.rest() : pal.disabled();
-        int outline = g != null ? g.edge : k.outline();
-        int rim = g != null ? (live ? g.rimHi : g.rimLo) : k.rim();
-        int face = g != null ? (live ? g.btn : g.btnDisabled) : k.face();
-        int side = g != null ? g.rimLo : k.side();
         if (live)
-            keycap(gg, x, y, w, h, 2, outline, rim, face, side);
+            keycap(gg, x, y, w, h, 2, k.outline(), k.rim(), k.face(), k.side());
         else
-            keycap(gg, x, y, w, h - 1, 1, outline, rim, face, side);
+            keycap(gg, x, y, w, h - 1, 1, k.outline(), k.rim(), k.face(), k.side());
     }
 
     /** Draws text clipped to {@code [minX, maxX]}, smoothly panning horizontally if it overflows. */

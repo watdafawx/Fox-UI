@@ -114,12 +114,12 @@ public final class KitTrackSlider extends AbstractWidget {
         int hx = x0 + Math.round((x1 - x0) * frac);
         if (active && hx > x0)
             // Filled up to the handle in AE2's selection blue (the colour of an ON switch's track).
-            gg.fill(x0 - HANDLE_W / 2, trackY + 1, hx, trackY + 4, t.btnHoverFill);
+            gg.fill(x0 - HANDLE_W / 2, t.glass ? trackY : trackY + 1, hx, trackY + 4, t.rowSelFill);
 
         boolean hot = active && (isHovered() || dragging);
         // Keyboard focus lights the handle like a hovered button (vanilla's hover-or-focus rule), not with a frame.
         boolean focused = active && isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard();
-        t.drawButtonBg(gg, hx - HANDLE_W / 2, y, HANDLE_W, height, active, hot || focused);
+        t.drawHandle(gg, hx - HANDLE_W / 2, y, HANDLE_W, height, active, hot || focused, false);
 
         String val = text(current);
         gg.drawString(font, val, x + width - font.width(val), textY, textCol, false);
