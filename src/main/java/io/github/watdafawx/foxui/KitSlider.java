@@ -49,16 +49,9 @@ public final class KitSlider extends AbstractWidget {
         GuiKitTheme theme = themeSupplier.get();
         int x = getX();
         int y = getY();
-        int trackBg = theme.dark ? 0xFF151822 : 0xFF232836;
-
-        // Recessed ME monitor bar so bright accents and white labels maintain >= 7:1 contrast in both light and dark themes.
-        int topLeft = theme.dark ? 0xFF0E1017 : 0xFF696D88;
-        int bottomRight = theme.dark ? 0xFF565C70 : 0xFFF2F2F2;
-        gg.fill(x, y, x + width, y + 1, topLeft);
-        gg.fill(x, y, x + 1, y + height, topLeft);
-        gg.fill(x, y + height - 1, x + width, y + height, bottomRight);
-        gg.fill(x + width - 1, y, x + width, y + height, bottomRight);
-        gg.fill(x + 1, y + 1, x + width - 1, y + height - 1, trackBg);
+        // An AE2 text field (lit frame, shaded top) holds the readout; the progress bar runs in a deeper strip along its bottom.
+        int trackBg = theme.fieldBg;
+        theme.drawFieldBg(gg, x, y, width, height, true, false);
 
         float frac = (float) (current - min) / Math.max(1, max - min);
         int innerW = Math.max(0, width - 2);
@@ -73,16 +66,14 @@ public final class KitSlider extends AbstractWidget {
             int subtleFill = (0x24 << 24) | (accent & 0x00FFFFFF);
             gg.fill(x + 1, y + 1, x + 1 + fillW, barTop, subtleFill);
         }
-        gg.fill(x + 1, barTop, x + width - 1, y + height - 1, 0xFF0D1018);
+        gg.fill(x + 1, barTop, x + width - 1, y + height - 1, theme.fieldDisabledFill);
         if (fillW > 0) {
             gg.fill(x + 1, barTop, x + 1 + fillW, y + height - 1, solidAccent);
             int capX0 = x + 1 + Math.max(0, fillW - 2);
-            gg.fill(capX0, barTop, x + 1 + fillW, y + height - 1, 0xFFF2F6FF);
+            gg.fill(capX0, barTop, x + 1 + fillW, y + height - 1, 0xFFF2F2F2);
         }
 
-        if (active && (isHovered() || dragging)) {
-            gg.renderOutline(x, y, width, height, theme.focusRing);
-        } else if (active && isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard()) {
+        if (active && isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard()) {
             gg.renderOutline(x, y, width, height, theme.focusRing);
         }
 

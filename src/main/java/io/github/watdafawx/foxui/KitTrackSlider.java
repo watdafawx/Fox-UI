@@ -108,17 +108,18 @@ public final class KitTrackSlider extends AbstractWidget {
         int x0 = trackX0();
         int x1 = trackX1();
         int trackY = y + height / 2 - 2;
-        t.drawInsetFrame(gg, x0 - HANDLE_W / 2, trackY, x1 - x0 + HANDLE_W, 4, t.dark ? 0xFF151822 : 0xFF232836);
+        t.drawInsetFrame(gg, x0 - HANDLE_W / 2, trackY, x1 - x0 + HANDLE_W, 4, t.fieldDisabledBg);
 
         float frac = (float) (current - min) / Math.max(1, max - min);
         int hx = x0 + Math.round((x1 - x0) * frac);
         if (active && hx > x0)
-            gg.fill(x0 - HANDLE_W / 2 + 1, trackY + 1, hx, trackY + 3, t.dark ? 0xFF6AB4F0 : 0xFF4A9BE0);
+            // Filled up to the handle in AE2's selection blue (the colour of an ON switch's track).
+            gg.fill(x0 - HANDLE_W / 2, trackY + 1, hx, trackY + 4, t.btnHoverFill);
 
         boolean hot = active && (isHovered() || dragging);
-        t.drawButtonBg(gg, hx - HANDLE_W / 2, y, HANDLE_W, height, active, hot);
-        if (active && isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard())
-            gg.renderOutline(hx - HANDLE_W / 2, y, HANDLE_W, height, t.focusRing);
+        // Keyboard focus lights the handle like a hovered button (vanilla's hover-or-focus rule), not with a frame.
+        boolean focused = active && isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard();
+        t.drawButtonBg(gg, hx - HANDLE_W / 2, y, HANDLE_W, height, active, hot || focused);
 
         String val = text(current);
         gg.drawString(font, val, x + width - font.width(val), textY, textCol, false);

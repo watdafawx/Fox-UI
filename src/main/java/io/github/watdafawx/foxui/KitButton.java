@@ -12,8 +12,8 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 
 /**
- * AE2-styled button with WCAG-verified text contrast, zero drop shadow, keyboard-only focus ring,
- * hover driven by {@link #isHovered()}, optional crosshair icon, optional active/selected/primary accent,
+ * AE2-styled button with WCAG-verified text contrast, zero drop shadow, hover (or keyboard focus) shown as AE2's
+ * light-blue face, optional crosshair icon, optional selected state (the same face, standing),
  * and optional scroll-wheel handler.
  */
 public class KitButton extends Button {
@@ -56,42 +56,45 @@ public class KitButton extends Button {
 
     @Override
     protected void renderWidget(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
-        paintFace(gg, theme(), this, selected, primary);
         GuiKitTheme theme = theme();
-        boolean hovered = this.active && this.isHovered();
-        int color = !active ? theme.btnDisabledText : (hovered ? theme.btnHoverText : theme.btnText);
-        renderLabel(gg, color, theme.buttonTextYOffset(active, hovered));
+        paintFace(gg, theme, this, selected, primary);
+        boolean hot = isHot(this);
+        renderLabel(gg, labelColor(theme, this, selected), theme.buttonTextYOffset(active, hot));
+    }
+
+    /** True while the face is lit: the mouse is over it, or keyboard focus is on it (vanilla's hover-or-focus rule). */
+    public static boolean isHot(net.minecraft.client.gui.components.AbstractWidget w) {
+        return w.active && (w.isHovered() || (w.isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard()));
+    }
+
+    /** The contrast-checked label colour for a face drawn by {@link #paintFace}: the blue face's ink when hot or selected. */
+    public static int labelColor(GuiKitTheme theme, net.minecraft.client.gui.components.AbstractWidget w, boolean selected) {
+        if (!w.active)
+            return theme.btnDisabledText;
+        return isHot(w) || selected ? theme.btnHoverText : theme.btnText;
     }
 
     /**
-     * The button face (bevel, selected or primary accent, keyboard focus ring) of any button-shaped widget, so widgets that
-     * cannot extend {@link KitButton} (the owo ones) look exactly the same.
+     * The button face of any button-shaped widget, so widgets that cannot extend {@link KitButton} (the owo ones) look exactly
+     * the same. AE2's language has no accent outline or underline: a selected button stands lit in AE2's light-blue selection face,
+     * a hovered or keyboard-focused one is that face pressed 1 px, and a primary button is an ordinary AE2 button (its place in the
+     * layout, not a colour, marks it). {@code primary} is kept for callers and has no visual effect.
      */
     public static void paintFace(GuiGraphics gg, GuiKitTheme theme, net.minecraft.client.gui.components.AbstractWidget w,
                                  boolean selected, boolean primary) {
-        int x = w.getX(), y = w.getY(), width = w.getWidth(), height = w.getHeight();
-        boolean hovered = w.active && w.isHovered();
-        theme.drawButtonBg(gg, x, y, width, height, w.active, hovered);
-
-        if (w.active && selected) {
-            int barCol = theme.dark ? 0xFF7CC0F5 : 0xFF1D62A8;
-            gg.fill(x + 2, y + height - 3, x + width - 2, y + height - 1, barCol);
-            gg.renderOutline(x, y, width, height, barCol);
-        } else if (w.active && primary && !hovered) {
-            int accent = theme.dark ? 0xFF4ADE80 : 0xFF167A3A;
-            gg.fill(x + 2, y + height - 3, x + width - 2, y + height - 1, accent);
-            gg.renderOutline(x, y, width, height, accent);
-        }
-
-        if (w.active && w.isFocused() && !hovered && Minecraft.getInstance().getLastInputType().isKeyboard())
-            gg.renderOutline(x, y, width, height, theme.focusRing);
+        theme.drawButtonBg(gg, w.getX(), w.getY(), w.getWidth(), w.getHeight(), w.active, isHot(w), selected);
     }
 
     /** A centred label on a button face drawn by {@link #paintFace}: contrast-checked colour, no shadow. */
     public static void paintLabel(GuiGraphics gg, GuiKitTheme theme, net.minecraft.client.gui.components.AbstractWidget w, Component msg) {
-        boolean hovered = w.active && w.isHovered();
-        int color = !w.active ? theme.btnDisabledText : (hovered ? theme.btnHoverText : theme.btnText);
-        int yOff = theme.buttonTextYOffset(w.active, hovered);
+        paintLabel(gg, theme, w, msg, false);
+    }
+
+    /** {@link #paintLabel(GuiGraphics, GuiKitTheme, net.minecraft.client.gui.components.AbstractWidget, Component)} on a selected face. */
+    public static void paintLabel(GuiGraphics gg, GuiKitTheme theme, net.minecraft.client.gui.components.AbstractWidget w, Component msg,
+                                  boolean selected) {
+        int color = labelColor(theme, w, selected);
+        int yOff = theme.buttonTextYOffset(w.active, isHot(w));
         Font font = Minecraft.getInstance().font;
         int startX = w.getX() + Math.max(3, (w.getWidth() - font.width(msg)) / 2);
         GuiKitTheme.drawClippedText(gg, font, msg, startX, w.getX() + w.getWidth() - 3, w.getY() + (w.getHeight() - 7) / 2 + yOff, color, theme.btnShadow);

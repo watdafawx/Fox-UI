@@ -97,7 +97,7 @@ public final class KitScrollbar extends AbstractWidget {
             gg.blitSprite(small ? (live ? KitSprites.SMALL_SCROLLER : KitSprites.SMALL_SCROLLER_OFF)
                     : (live ? KitSprites.BIG_SCROLLER : KitSprites.BIG_SCROLLER_OFF), x, thumbY, width, THUMB_H);
         } else {
-            t.drawButtonBg(gg, x, thumbY, width, THUMB_H, live, hot);
+            t.drawScroller(gg, x, thumbY, width, THUMB_H, live);
         }
     }
 

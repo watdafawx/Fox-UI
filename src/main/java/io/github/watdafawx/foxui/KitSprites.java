@@ -213,7 +213,9 @@ public final class KitSprites {
             gg.blit(STATES, x, y, 18, 18, 192, 192, 18, 18, 256, 256);
             return;
         }
-        theme.drawInsetFrame(gg, x + 1, y + 1, 16, 16, theme.glass ? theme.wellFill : theme.dark ? 0xFF1E2230 : 0xFF8C91A6);
+        // AE2's SLOT_BACKGROUND: a 16x16 face with a 1 px shade along its top, no frame of its own.
+        gg.fill(x + 1, y + 1, x + 17, y + 17, theme.glass ? theme.wellFill : theme.slotBg);
+        gg.fill(x + 1, y + 1, x + 17, y + 2, theme.glass ? theme.rimDark : theme.slotShade);
     }
 
     /**
@@ -234,6 +236,8 @@ public final class KitSprites {
         gg.fill(x + 1, y + 1, x + w, y + h - 1, theme.panelFill);
         gg.fill(x + 1, y + 1, x + w, y + 2, theme.dividerLight);
         gg.fill(x + 1, y + 1, x + 2, y + h - 1, theme.dividerLight);
+        // AE2's rail: the lit rim runs along the bottom too, above a 2 px shade band.
+        gg.fill(x + 1, y + h - 4, x + w, y + h - 3, theme.dividerLight);
         gg.fill(x + 1, y + h - 3, x + w, y + h - 1, theme.dividerDark);
     }
 }

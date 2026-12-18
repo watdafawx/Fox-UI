@@ -64,11 +64,7 @@ public class KitCheckbox extends AbstractButton {
         if (t.skin == GuiKitTheme.Skin.AE2_TEXTURES) {
             gg.blit(KitSprites.CHECKBOX, x, y, SIZE, SIZE, hot ? 42 : 28, checked ? 14 : 0, SIZE, SIZE, 64, 64);
         } else {
-            t.drawFieldBg(gg, x, y, SIZE, SIZE, true, hot);
-            if (checked) {
-                gg.fill(x + 2, y + 2, x + SIZE - 2, y + SIZE - 2, t.dark ? 0xFF3B82C4 : 0xFF2878C8);
-                KitSprites.drawMask(gg, KitSprites.Icon.VALID.mask, x + 3, y + 4, 0xFFFFFFFF);
-            }
+            t.drawTickBox(gg, x, y, checked, hot);
         }
         if (!active)
             gg.fill(x, y, x + SIZE, y + SIZE, (0x80 << 24) | (t.panelBg & 0xFFFFFF));

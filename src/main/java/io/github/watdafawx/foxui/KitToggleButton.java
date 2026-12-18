@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * AE2-styled toggle button: left-aligned label + right-aligned 12 px backlit ON/OFF status pill.
- * Uses {@link GuiKitTheme#PILL_ON} / {@link GuiKitTheme#PILL_OFF} (or dimmed pill when inactive).
+ * The pill uses the theme's AE2 switch colours: ON is the light-blue selection face, OFF the sunken field (dimmed when inactive).
  */
 public class KitToggleButton extends KitButton {
     private static final Component DEFAULT_ON = Component.translatable("options.on");
@@ -43,14 +43,6 @@ public class KitToggleButton extends KitButton {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
-        super.renderWidget(gg, mouseX, mouseY, partialTick);
-        if (active && warnWhenOff && !state.getAsBoolean() && !isHovered()) {
-            gg.renderOutline(getX(), getY(), width, height, 0xFFFF6655);
-        }
-    }
-
-    @Override
     protected void renderLabel(GuiGraphics gg, int color, int yOff) {
         GuiKitTheme theme = theme();
         Font font = Minecraft.getInstance().font;
@@ -61,6 +53,9 @@ public class KitToggleButton extends KitButton {
         int pillX = getX() + width - pillW - 6; // same 6 px inset as the label on the left
         int pillY = getY() + (height - pillH) / 2 + yOff;
 
+        // A setting that should be on reads in AE2's error colour while it is off (AE2 flags problems in text, never with a frame).
+        if (active && warnWhenOff && !on && !isHot(this))
+            color = GuiKitTheme.ensureContrast(theme.error, theme.btnBg, 4.5);
         int labelX = getX() + 6;
         int labelY = getY() + (height - 7) / 2 + yOff;
         GuiKitTheme.drawClippedText(gg, font, shortLabel, labelX, pillX - 4, labelY, color, theme.btnShadow);

@@ -17,8 +17,8 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
 
 /**
- * A connected strip of mutually exclusive choices (tabs, tools, modes): one shared outer edge, 1 px dividers between equal-width
- * segments, and the picked one lit with the selection colour and an accent bar. Each segment shows a label, an icon, or both.
+ * A connected strip of mutually exclusive choices (tabs, tools, modes): equal-width AE2 keys sharing their 1 px outlines, the
+ * picked one standing in AE2's light-blue selection face. Each segment shows a label, an icon, or both.
  * Click picks; Left/Right move the pick while focused. {@link #setSelected} syncs from the model without calling back.
  *
  * <p>{@link #paint} and {@link #segmentAt} are public so other UI toolkits (owo) can draw and hit-test the same strip.
@@ -119,40 +119,28 @@ public class KitSegmentedControl extends AbstractWidget {
         if (n == 0 || w < 4 || h < 4)
             return;
         Font font = Minecraft.getInstance().font;
-        // The shared outer edge, as strips so a translucent glass edge stays even.
-        gg.fill(x, y, x + w, y + 1, t.edge);
-        gg.fill(x, y + h - 1, x + w, y + h, t.edge);
-        gg.fill(x, y + 1, x + 1, y + h - 1, t.edge);
-        gg.fill(x + w - 1, y + 1, x + w, y + h - 1, t.edge);
-
         for (int i = 0; i < n; i++) {
             int x0 = segmentX(x, w, n, i);
             int x1 = segmentX(x, w, n, i + 1);
             boolean sel = i == selected;
             boolean hov = active && i == hovered && !sel;
-            int fill = !active ? t.btnDisabledFill : sel ? t.rowSelFill : hov ? t.btnHoverFill : t.btnFill;
-            int left = i == 0 ? x0 : x0 + 1;
-            gg.fill(left, y + 1, x1, y + h - 1, fill);
-            if (i > 0)
-                gg.fill(x0, y + 1, x0 + 1, y + h - 1, t.edge);
-            if (sel && active) {
-                // Pressed in: shade on top, accent bar along the bottom.
-                gg.fill(left, y + 1, x1, y + 2, t.rimDark);
-                gg.fill(left + 1, y + h - 3, x1 - 1, y + h - 1, t.rowSelBorder);
-            } else if (active) {
-                gg.fill(left, y + 1, x1, y + 2, hov ? 0x60FFFFFF : t.rimLight);
-                gg.fill(left, y + h - 2, x1, y + h - 1, t.rimDark);
-            }
+            // Each segment is an AE2 key sharing its 1 px outline with its neighbours: the picked one stands lit in the
+            // light-blue selection face, the hovered one is that face pressed 1 px (AE2's focused vs hovered toolbar button).
+            GuiKitTheme.KeyState state = !active ? GuiKitTheme.KeyState.DISABLED
+                    : sel ? GuiKitTheme.KeyState.SELECTED : hov ? GuiKitTheme.KeyState.HOVER : GuiKitTheme.KeyState.REST;
+            if (state == GuiKitTheme.KeyState.HOVER)
+                gg.fill(x0 - 1, y, x1 + 1, y + 1, t.edge);
+            t.drawKey(gg, x0 - 1, y, x1 - x0 + 2, h, state);
 
-            int color = !active ? t.btnDisabledText : sel ? t.rowSelText : hov ? t.btnHoverText : t.btnText;
+            int color = !active ? t.btnDisabledText : sel || hov ? t.btnHoverText : t.btnText;
             Component label = labels.get(i);
             KitSprites.Icon icon = iconAt(icons, i);
             int cw = contentWidth(font, label, icon);
-            int cx = Math.max(left + 2, left + (x1 - left - cw) / 2);
-            // Raised segments centre on their lit surface (1 px up), like a kit button; the pressed one sits centred.
-            int textY = y + (h - 7) / 2 - (sel && active ? 0 : 1);
+            int cx = Math.max(x0 + 2, x0 + (x1 - x0 - cw) / 2);
+            // Text centres on the lit surface, like a kit button: 1 px up, except on the pressed (hovered) key.
+            int textY = y + (h - 7) / 2 + t.buttonTextYOffset(active, hov);
             if (icon != null) {
-                KitSprites.drawIcon(gg, t, icon, cx - 2, y + (h - 16) / 2, color);
+                KitSprites.drawIcon(gg, t, icon, cx - 2, y + (h - 16) / 2 + t.buttonTextYOffset(active, hov), color);
                 cx += label.getString().isEmpty() ? 12 : 14;
             }
             if (!label.getString().isEmpty())
