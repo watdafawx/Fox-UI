@@ -6,7 +6,7 @@ import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * Lays out a rail of {@link KitRailButton}s, vertical or horizontal, and draws the recessed gutter that groups them. Each button
- * added takes the next slot and the next zebra index, so neighbours alternate tone. Plates are separated by 1 px of gutter, and
+ * added takes the next slot. Plates are separated by 1 px of gutter, and
  * the gutter is 2 px thicker than the plates on each side (1 px rim, 1 px of room).
  *
  * <p>Typical use, in {@code init()} and the screen's background:
@@ -54,7 +54,7 @@ public final class KitRail {
         this.edge = edge;
     }
 
-    /** Places {@code button} in the next slot, {@code along} px long, with the next zebra index. Returns it for adding as a widget. */
+    /** Places {@code button} in the next slot, {@code along} px long, Returns it for adding as a widget. */
     public <T extends KitRailButton> T add(T button, int along) {
         if (!first)
             cursor += GAP;

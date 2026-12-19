@@ -12,8 +12,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * One entry of an icon rail (see {@link KitRail}): a switchable thing shown as an icon, optionally with its name beside it. It
- * always has a plate, so it reads as a button while idle; its zebra index picks the plate tone, so neighbours alternate. Hover
- * lifts the plate, the selected one stands lit with a bar on the edge that faces the content, a disabled one is flat, and
+ * is drawn as an ordinary kit button, so it reads as one while idle. Hover presses the plate, the selected one stands lit with a bar on the edge that faces the content, a disabled one is flat, and
  * keyboard focus (never mouse focus) draws the kit's focus ring. Always give it a tooltip: it is also the narration text.
  * Since 1.2.1.
  */
