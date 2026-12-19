@@ -860,6 +860,71 @@ public final class GuiKitTheme {
             gg.fill(x, y, x + w, y + 1, shade);
     }
 
+    // ---- Rails (KitRail / KitRailButton), since 1.2.1 -----------------------------------------------------------------
+
+    /**
+     * The resting tone of rail plate number {@code zebra}: even ones are the slot tone, odd ones a step toward the panel, so a stack
+     * of plates alternates (a zebra) and reads as a list of separate things. Translucent on glass.
+     */
+    public int railTone(int zebra) {
+        if (glass)
+            return (zebra & 1) == 0 ? rowFill : rowHoverFill;
+        return (zebra & 1) == 0 ? rowBg : over((0xA0 << 24) | (panelBg & 0xFFFFFF), rowBg);
+    }
+
+    /** The recessed trough a rail sits in, as a sunken well with its rim on the given outer rectangle. */
+    public void drawRailGutter(GuiGraphics gg, int x, int y, int w, int h) {
+        drawInsetFrame(gg, x + 1, y + 1, w - 2, h - 2, wellBg);
+    }
+
+    /**
+     * One rail plate. Resting: a small raised tile in {@link #railTone}, so it reads as a button while idle. Hovered: the same tile
+     * lifted a step with the selection-coloured edge. Selected: AE2's standing light-blue key ({@link #drawKey}) plus a bar on
+     * the edge that faces the content, {@code side}. Disabled: the kit's flat low key.
+     */
+    public void drawRailPlate(GuiGraphics gg, int x, int y, int w, int h, int zebra, KeyState state, KitRail.Edge side) {
+        if (state == KeyState.SELECTED || state == KeyState.DISABLED) {
+            drawKey(gg, x, y, w, h, state);
+            if (state == KeyState.SELECTED) {
+                int bar = btnHoverText;
+                switch (side) {
+                    case RIGHT -> gg.fill(x + w - 3, y + 2, x + w - 1, y + h - 2, bar);
+                    case LEFT -> gg.fill(x + 1, y + 2, x + 3, y + h - 2, bar);
+                    case BOTTOM -> gg.fill(x + 2, y + h - 3, x + w - 2, y + h - 1, bar);
+                    case TOP -> gg.fill(x + 2, y + 1, x + w - 2, y + 3, bar);
+                }
+            }
+            return;
+        }
+        boolean hov = state == KeyState.HOVER;
+        if (glass) {
+            pane(gg, x, y, w, h, hov ? glassFace(KeyState.HOVER) : railTone(zebra), hov ? glassPalette.hoverEdge : glassPalette.btnEdge);
+            return;
+        }
+        int tone = hov ? over(0x2EFFFFFF, railTone(zebra)) : railTone(zebra);
+        frame(gg, x, y, w, h, hov ? rowSelBorder : edge);
+        gg.fill(x + 1, y + 1, x + w - 1, y + h - 1, tone);
+        if (w >= 4 && h >= 4) {
+            // A 1 px bevel: lit along the top and left, shaded along the bottom and right.
+            gg.fill(x + 1, y + 1, x + w - 1, y + 2, over(0x3CFFFFFF, tone));
+            gg.fill(x + 1, y + 2, x + 2, y + h - 2, over(0x3CFFFFFF, tone));
+            gg.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, over(0x40000000, tone));
+            gg.fill(x + w - 2, y + 2, x + w - 1, y + h - 2, over(0x40000000, tone));
+        }
+    }
+
+    /** A label colour with at least 5:1 contrast on the plate {@link #drawRailPlate} draws for this zebra index and state. */
+    public int railText(int zebra, KeyState state) {
+        if (state == KeyState.DISABLED)
+            return btnDisabledText;
+        if (state == KeyState.SELECTED)
+            return btnHoverText;
+        if (glass)
+            return rowText;
+        int tone = railTone(zebra);
+        return ensureContrast(rowText, state == KeyState.HOVER ? over(0x2EFFFFFF, tone) : tone, 5.0);
+    }
+
     /** One list row: resting, hovered or the picked one (AE2's light-blue selection face). Frosted when {@link #glass}. */
     public void drawRow(GuiGraphics gg, int x, int y, int w, int h, boolean hovered, boolean selected) {
         gg.fill(x, y, x + w, y + h, selected ? rowSelFill : hovered ? rowHoverFill : rowFill);
