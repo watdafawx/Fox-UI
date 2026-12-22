@@ -1,0 +1,14 @@
+{
+  "fox_ui.display.title": "Display",
+  "fox_ui.display.tip": "Display: theme and screen size",
+  "fox_ui.display.tip.ctrl": "Ctrl+click: switch light / dark",
+  "fox_ui.display.tip.shift": "Shift+click: next GUI scale",
+  "fox_ui.display.theme": "Theme",
+  "fox_ui.display.theme.light": "Light",
+  "fox_ui.display.theme.dark": "Dark",
+  "fox_ui.display.glass": "Frosted Glass",
+  "fox_ui.display.glass.tip": "See-through glass panels, in Light or Dark",
+  "fox_ui.display.scale": "GUI scale (this screen)",
+  "fox_ui.display.scale.game": "Game",
+  "fox_ui.display.scale.auto": "Auto"
+}
