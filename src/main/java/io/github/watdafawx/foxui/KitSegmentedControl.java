@@ -18,7 +18,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * A connected strip of mutually exclusive choices (tabs, tools, modes): equal-width AE2 keys sharing their 1 px outlines, the
- * picked one standing in AE2's light-blue selection face. Each segment shows a label, an icon, or both.
+ * picked one standing in AE2's light-blue selection face (washed out while disabled). Each segment shows a label, an icon, or both.
  * Click picks; Left/Right move the pick while focused. {@link #setSelected} syncs from the model without calling back.
  *
  * <p>{@link #paint} and {@link #segmentAt} are public so other UI toolkits (owo) can draw and hit-test the same strip.
@@ -134,13 +134,15 @@ public class KitSegmentedControl extends AbstractWidget {
             // light-blue selection face, the hovered one is that face pressed 1 px (AE2's focused vs hovered toolbar button).
             GuiKitTheme.KeyState state = !active ? GuiKitTheme.KeyState.DISABLED
                     : sel ? GuiKitTheme.KeyState.SELECTED : hov ? GuiKitTheme.KeyState.HOVER : GuiKitTheme.KeyState.REST;
-            if (!t.glass) {
+            if (!t.glass && !active && sel) {
+                t.drawMutedSelectedKey(gg, x0 - 1, y, x1 - x0 + 2, h);
+            } else if (!t.glass) {
                 if (state == GuiKitTheme.KeyState.HOVER)
                     gg.fill(x0 - 1, y, x1 + 1, y + 1, t.edge);
                 t.drawKey(gg, x0 - 1, y, x1 - x0 + 2, h, state);
             }
 
-            int color = !active ? t.btnDisabledText : sel || hov ? t.btnHoverText : t.btnText;
+            int color = !active ? (sel ? t.segmentDisabledSelectedText() : t.btnDisabledText) : sel || hov ? t.btnHoverText : t.btnText;
             Component label = labels.get(i);
             KitSprites.Icon icon = iconAt(icons, i);
             int cw = contentWidth(font, label, icon);

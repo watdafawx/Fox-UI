@@ -70,7 +70,7 @@ final class ThemePalettes {
     static final int TYPICAL_BACKDROP = 0xFF3A4048;
 
     static final Glass GLASS_DARK = new Glass(
-            0xCC18202E, 0x40FFFFFF, 0xF418202E, 0xCC18202E,
+            0xCC18202E, 0x40FFFFFF, 0xFC18202E, 0xCC18202E,
             0x1CFFFFFF, 0x407FB2F0, 0x0DFFFFFF, 0x2EFFFFFF, 0x73FFFFFF,
             0xA62F74C4, 0xFF8CC4FF,
             0x80090D15, 0x4D090D15, 0x33FFFFFF,
@@ -79,7 +79,7 @@ final class ThemePalettes {
 
     // On pale glass a white line only shows round the panel itself; controls get an equally thin slate one.
     static final Glass GLASS_LIGHT = new Glass(
-            0xD6E9EDF5, 0xD9FFFFFF, 0xF6EEF1F7, 0xDCE9EDF5,
+            0xD6E9EDF5, 0xD9FFFFFF, 0xFCEEF1F7, 0xDCE9EDF5,
             0x73FFFFFF, 0xD93A5F96, 0x4DAAB4C6, 0x5C5A6B88, 0x99FFFFFF,
             0xD91F5AAE, 0xFF174A94,
             0xB3FFFFFF, 0x59B4BCCB, 0x665A6B88,

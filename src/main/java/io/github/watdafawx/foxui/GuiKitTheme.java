@@ -400,6 +400,23 @@ public final class GuiKitTheme {
         painter.drawGlassStrip(gg, y, h, bounds, selected, hovered, active);
     }
 
+    void drawMutedSelectedKey(GuiGraphics gg, int x, int y, int w, int h) {
+        painter.drawMutedSelectedKey(gg, x, y, w, h);
+    }
+
+    int segmentDisabledSelectedText() {
+        return colors.segOffText;
+    }
+
+    /** The opaque colour the picked segment of a disabled strip reads as. */
+    int segmentDisabledSelectedBg() {
+        return colors.segOffBg;
+    }
+
+    int segmentDisabledSelectedFill() {
+        return colors.segOffFill;
+    }
+
     /** The handle of a slider. Solid on glass, so its track does not show through; a button face otherwise. Since 1.2.0. */
     public void drawHandle(GuiGraphics gg, int x, int y, int w, int h, boolean active, boolean hot, boolean selected) {
         painter.drawHandle(gg, x, y, w, h, active, hot, selected);
