@@ -81,6 +81,7 @@ class GuiKitThemeContrastTest {
         reads("overlay", t.overlayText, t.overlayBg, AA);
         reads("muted overlay", t.overlayMuted, t.overlayBg, AA);
         reads("overlay accent", t.overlayAccent, t.overlayBg, AA);
+        reads("disabled selected segment", t.segmentDisabledSelectedText(), t.segmentDisabledSelectedBg(), AA);
         statusPillsRead(t);
     }
 
@@ -115,6 +116,7 @@ class GuiKitThemeContrastTest {
         readsOnGlass("muted overlay", t.overlayMuted, t.overlayFill);
         readsOnGlass("overlay accent", t.overlayAccent, t.overlayFill);
         readsOnGlass("popover", t.text, t.popoverFill);
+        readsOnGlass("disabled selected segment", t.segmentDisabledSelectedText(), panel, t.segmentDisabledSelectedFill());
         statusPillsRead(t);
     }
 

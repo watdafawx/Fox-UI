@@ -31,6 +31,8 @@ final class ThemeColors {
     final int overlayText, overlayMuted, overlayAccent, overlayHover, panelFill, wellFill, rowFill, rowHoverFill, rowSelFill;
     final int btnFill, btnHoverFill, btnDisabledFill, fieldFill, fieldDisabledFill, overlayFill, edge, rimLight, rimDark;
     final int rowSelText, insetRim, slotBg, slotShade, popoverFill, backdropFill;
+    /** The picked segment of a disabled strip: a washed-out selection face, the colour it reads as, its frame and its label. */
+    final int segOffFill, segOffBg, segOffEdge, segOffText;
 
     ThemeColors(Palette p, @Nullable Glass g, boolean dark, Inks inks) {
         this.palette = p;
@@ -158,6 +160,18 @@ final class ThemeColors {
             this.rowAccentGold = ensureContrast(rGold, rowSelBg, 4.7);
             this.rowAccentGreen = ensureContrast(rGreen, rowBg, 4.7);
         }
+        // Disabled controls still show their state (as KitSwitch and KitCheckbox do, by washing it out with the panel colour).
+        if (g != null) {
+            this.segOffFill = halfAlpha(g.select());
+            this.segOffBg = g.typicalOnPanel(segOffFill);
+            this.segOffEdge = halfAlpha(g.accent());
+            this.segOffText = onGlass(dark ? 0xFFF5F8FF : 0xFF10243C, 4.5, g.panel(), segOffFill);
+        } else {
+            this.segOffBg = over(((dark ? 0xA0 : 0x80) << 24) | (panelBg & 0xFFFFFF), p.hover().face());
+            this.segOffFill = segOffBg;
+            this.segOffEdge = p.outline();
+            this.segOffText = ensureContrast(dark ? 0xFFF5F8FF : AE2_SELECT_INK, segOffBg, 4.5);
+        }
         this.scrollTrack = g != null ? g.scrollTrack() : p.field();
         this.scrollThumb = g != null ? g.typicalOnPanel(g.thumb()) : p.rest().face();
 
@@ -172,6 +186,10 @@ final class ThemeColors {
         this.overlayMuted = g != null ? onGlass(oMuted, 4.8, g.overlay()) : ensureContrast(oMuted, overlayBg, 4.8);
         this.overlayAccent = g != null ? onGlass(oAccent, 4.8, g.overlay()) : ensureContrast(oAccent, overlayBg, 4.8);
         this.overlayHover = g != null ? g.rowHover() : (0x50 << 24) | (p.hover().face() & 0xFFFFFF);
+    }
+
+    private static int halfAlpha(int argb) {
+        return ((argb >>> 25) << 24) | (argb & 0xFFFFFF);
     }
 
     /** See {@link GuiKitTheme#fillFor}. */

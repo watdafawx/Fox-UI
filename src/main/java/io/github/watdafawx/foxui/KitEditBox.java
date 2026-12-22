@@ -118,17 +118,15 @@ public class KitEditBox extends EditBox {
             return;
         }
 
-        int cursor = Mth.clamp(box.getCursorPosition(), 0, full.length());
-        int displayPos = resolveDisplayPos(box, fontRef, full, cursor, innerW);
-        String shown = fontRef.plainSubstrByWidth(full.substring(displayPos), innerW);
+        View view = view(box, fontRef, innerW);
+        String shown = view.shown();
+        int cursor = view.cursor(), displayPos = view.displayPos();
 
         if (editable && focused) {
-            int highlightPos = resolveHighlightPos(box, full, cursor);
+            int highlightPos = view.highlight();
             if (highlightPos != cursor) {
-                int selStart = Math.min(cursor, highlightPos);
-                int selEnd = Math.max(cursor, highlightPos);
-                int a = Mth.clamp(selStart - displayPos, 0, shown.length());
-                int b = Mth.clamp(selEnd - displayPos, 0, shown.length());
+                int a = Mth.clamp(Math.min(cursor, highlightPos) - displayPos, 0, shown.length());
+                int b = Mth.clamp(Math.max(cursor, highlightPos) - displayPos, 0, shown.length());
                 if (b > a) {
                     int sx0 = textX + fontRef.width(shown.substring(0, a));
                     int sx1 = textX + fontRef.width(shown.substring(0, b));
@@ -147,6 +145,17 @@ public class KitEditBox extends EditBox {
             }
         }
         gg.disableScissor();
+    }
+
+    /** What a field shows: its scroll offset, cursor, other end of the selection (all indices in the value) and visible run. */
+    record View(int displayPos, int cursor, int highlight, String shown) {}
+
+    static View view(EditBox box, Font font, int innerW) {
+        String full = box.getValue();
+        int cursor = Mth.clamp(box.getCursorPosition(), 0, full.length());
+        int displayPos = resolveDisplayPos(box, font, full, cursor, innerW);
+        return new View(displayPos, cursor, resolveHighlightPos(box, full, cursor),
+                font.plainSubstrByWidth(full.substring(displayPos), innerW));
     }
 
     /** Mirrors vanilla {@code EditBox.scrollTo(int)} so drawing and {@code EditBox.onClick} share the same offset. */

@@ -116,14 +116,14 @@ final class ThemePainter {
     void drawGlassStrip(GuiGraphics gg, int y, int h, int[] bounds, int selected, int hovered, boolean active) {
         int n = bounds.length - 1;
         int right = bounds[n];
-        boolean picked = active && selected >= 0 && selected < n;
+        boolean picked = selected >= 0 && selected < n;
         // The accent frame takes the place of the strip's own lines, so a translucent line never shows under it.
         int sx0 = picked ? bounds[selected] - 1 : right + 1;
         int sx1 = picked ? (selected == n - 1 ? right + 1 : bounds[selected + 1]) : right + 1;
         for (int i = 0; i < n; i++) {
             KeyState state = !active ? KeyState.DISABLED : i == selected ? KeyState.SELECTED : i == hovered ? KeyState.HOVER : KeyState.REST;
             int x1 = i == n - 1 ? right : bounds[i + 1] - 1;
-            gg.fill(bounds[i], y + 1, x1, y + h - 1, glassFace(state));
+            gg.fill(bounds[i], y + 1, x1, y + h - 1, !active && i == selected ? c.segOffFill : glassFace(state));
             if (i < n - 1 && x1 != sx0 && x1 != sx1 - 1)
                 gg.fill(x1, y + 1, x1 + 1, y + h - 1, glass.btnEdge());
         }
@@ -139,7 +139,14 @@ final class ThemePainter {
         if (!picked || sx1 < right + 1)
             gg.fill(right, y + 1, right + 1, y + h - 1, edge);
         if (picked)
-            frame(gg, sx0, y, sx1 - sx0, h, glass.accent());
+            frame(gg, sx0, y, sx1 - sx0, h, active ? glass.accent() : c.segOffEdge);
+    }
+
+    /** The picked key of a disabled strip off glass: the selected key, washed out towards the panel. */
+    void drawMutedSelectedKey(GuiGraphics gg, int x, int y, int w, int h) {
+        Key k = pal.hover();
+        int veil = c.segOffBg;
+        keycap(gg, x, y, w, h, 2, c.segOffEdge, over(0x80FFFFFF & k.rim(), veil), veil, over(0x80FFFFFF & k.side(), veil));
     }
 
     void drawHandle(GuiGraphics gg, int x, int y, int w, int h, boolean active, boolean hot, boolean selected) {

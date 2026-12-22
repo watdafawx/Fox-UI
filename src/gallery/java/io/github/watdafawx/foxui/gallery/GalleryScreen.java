@@ -33,6 +33,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.PostChain;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -54,6 +56,7 @@ final class GalleryScreen extends Screen implements KitScaled {
 
     private final List<KitRail> rails = new ArrayList<>();
     private KitEditBox longBox;
+    private PlainEditBox bare;
     private KitScrollbar bigBar;
     private KitScrollbar smallBar;
     private int listScroll;
@@ -83,6 +86,7 @@ final class GalleryScreen extends Screen implements KitScaled {
         theme = Gallery.PREFS.loadTheme();
         rails.clear();
         longBox = null;
+        bare = null;
         bigBar = null;
         px = (width - PW) / 2;
         py = (height - PH) / 2;
@@ -212,6 +216,14 @@ final class GalleryScreen extends Screen implements KitScaled {
         addRenderableWidget(new KitNumericStepper(() -> theme, x, y + 190, 144, 18, 2, 0, 10, 1, 5, v -> {
         }).formatter(v -> text(v + " very long units")));
 
+        // PlainEditBox: bordered and overflowing, unbordered on a mod's own background (suggestion, formatter), uneditable.
+        plainBox(x, y + 212, 148, LONG);
+        bare = plainBox(x + 156, y + 216, 136, "game");
+        bare.setBordered(false);
+        bare.setSuggestion("mode creative");
+        bare.setFormatter((s, start) -> FormattedCharSequence.forward(s, Style.EMPTY.withUnderlined(true)));
+        plainBox(x + 300, y + 212, 144, "Uneditable: " + LONG).setEditable(false);
+
         int rx = x + 232;
         List<Component> three = List.of(text("One"), text("Two"), text("Three"));
         addRenderableWidget(new KitSegmentedControl(() -> theme, rx, y, 212, 18, three, 1, i -> {
@@ -245,6 +257,13 @@ final class GalleryScreen extends Screen implements KitScaled {
 
     private KitEditBox editBox(int x, int y, int w, String value) {
         KitEditBox box = new KitEditBox(() -> theme, font, x, y, w, 16, text("Field"));
+        box.setMaxLength(200);
+        box.setValue(value);
+        return addRenderableWidget(box);
+    }
+
+    private PlainEditBox plainBox(int x, int y, int w, String value) {
+        PlainEditBox box = new PlainEditBox(font, x, y, w, 16, text("Plain"));
         box.setMaxLength(200);
         box.setValue(value);
         return addRenderableWidget(box);
@@ -346,6 +365,9 @@ final class GalleryScreen extends Screen implements KitScaled {
     private void inputsBackground(GuiGraphics gg, int x, int y) {
         gg.drawString(font, "cursor " + longBox.getCursorPosition() + " of " + longBox.getValue().length()
                 + ", view starts at " + displayPos(longBox), x, y + 19, theme.muted, false);
+
+        theme.drawFieldBg(gg, x + 152, y + 212, 144, 16, true, bare.isFocused());
+        bare.setTextColor(theme.fieldText);
 
         int rx = x + 232;
         int ly = y + 76;
