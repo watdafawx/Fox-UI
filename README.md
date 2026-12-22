@@ -19,9 +19,19 @@ Bump `version` in gradle.properties for each update. After building, run
 Review the pinned files under each mod’s gradle/fox-ui and build each mod. Keep published versions immutable.
 The source archive beside each pin lets a fresh checkout rebuild Fox UI independently.
 
+## Tests
+
+Run `./gradlew check` with JDK 21. It needs no running client.
+
+- `test` runs the headless JUnit tests under `src/test` (contrast maths and theme text contrast).
+- `checkApiCompatibility` compares the NeoForge JAR with the latest published release and fails when public or protected API
+  was removed or changed, because mods built against an older release run against the newest JAR. It downloads that release,
+  writes `build/reports/japicmp/api.txt`, and takes `-PcompatBaseline=1.0.0` to compare with another version.
+
 ## Add a mod
 
-Releases publish to a public Maven repository. Add this to your Gradle build and set `fox_ui_version=1.2.0` in gradle.properties.
+Releases publish to a public Maven repository. Add this to your Gradle build and set `fox_ui_version=1.1.0` in gradle.properties.
+1.1.0 is the latest published release; the 1.2.x features described below need a build of this source until it is released.
 
 ```groovy
 repositories {

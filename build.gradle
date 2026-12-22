@@ -1,6 +1,7 @@
 plugins {
     id 'fabric-loom' version '1.8-SNAPSHOT'
     id 'maven-publish'
+    id 'me.champeau.gradle.japicmp' version '0.4.6'
 }
 
 group = 'io.github.watdafawx'
@@ -8,9 +9,28 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 repositories {
     maven { url = 'https://maven.parchmentmc.org/' }
     maven { url = 'https://maven.neoforged.net/releases' }
+    mavenCentral()
+    // Released Fox UI jars, only for the API compatibility check.
+    exclusiveContent {
+        forRepository { maven { url = 'https://raw.githubusercontent.com/watdafawx/Fox-UI/maven/' } }
+        filter { includeGroup 'io.github.watdafawx' }
+    }
+}
+
+// The last release, the baseline for checkApiCompatibility. Override with -PcompatBaseline=<version>.
+configurations {
+    compatBaseline {
+        canBeConsumed = false
+        transitive = false
+        resolutionStrategy.cacheDynamicVersionsFor 0, 'seconds'
+    }
 }
 
 dependencies {
+    compatBaseline "io.github.watdafawx:fox-ui-neoforge:${findProperty('compatBaseline') ?: 'latest.release'}"
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testImplementation 'org.mockito:mockito-core:5.14.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     minecraft 'com.mojang:minecraft:1.21.1'
     mappings loom.layered {
         officialMojangMappings()
@@ -31,6 +51,29 @@ tasks.register('neoJar', Jar) {
     exclude 'fabric.mod.json'
 }
 jar { exclude 'META-INF/neoforge.mods.toml' }
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    workingDir = temporaryDir // Minecraft's logger writes logs/ into the working directory
+    testLogging { events 'failed', 'skipped'; exceptionFormat = 'full' }
+}
+
+// Consuming mods built against an older release run against the newest jar, so public and protected API may only grow.
+tasks.register('checkApiCompatibility', me.champeau.gradle.japicmp.JapicmpTask) {
+    group = 'verification'
+    description = 'Fails when public or protected API of the last release was removed or changed.'
+    oldArchives.from(configurations.compatBaseline)
+    newArchives.from(tasks.named('neoJar'))
+    // Minecraft and libraries, to resolve superclasses such as Button.
+    oldClasspath.from(configurations.compatBaseline, sourceSets.main.compileClasspath)
+    newClasspath.from(tasks.named('neoJar'), sourceSets.main.compileClasspath)
+    accessModifier = 'protected'
+    onlyModified = true
+    failOnModification = false
+    failOnSourceIncompatibility = true
+    txtOutputFile = layout.buildDirectory.file('reports/japicmp/api.txt')
+}
+tasks.named('check') { dependsOn 'checkApiCompatibility' }
 publishing {
     publications {
         ['neoforge': tasks.neoJar, 'fabric': tasks.remapJar].each { loader, output ->
