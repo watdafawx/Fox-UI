@@ -122,8 +122,18 @@ public final class KitDisplayMenu {
     public KitIconButton trigger(int x, int y, int size) {
         trigger = new KitIconButton(theme, x, y, Math.max(size, MIN_TRIGGER), KitSprites.Icon.SETTINGS, text("tip"),
                 b -> press(Screen.hasControlDown(), Screen.hasShiftDown())) {
+            private Tooltip held;
+
             @Override
             protected void renderWidget(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
+                // The cog's own tooltip would be drawn across the open popover: the cursor and the focus are still on the cog.
+                if (popover.isOpen() && getTooltip() != null) {
+                    held = getTooltip();
+                    setTooltip(null);
+                } else if (!popover.isOpen() && held != null) {
+                    setTooltip(held);
+                    held = null;
+                }
                 // A screen that keeps its widgets (owo) loses the registration when it is initialised again after a sub-screen.
                 popovers.register(screen, KitDisplayMenu.this);
                 super.renderWidget(gg, mouseX, mouseY, partialTick);

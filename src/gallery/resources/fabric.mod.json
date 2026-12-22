@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "fox_ui_gallery",
+  "version": "0.0.0",
+  "name": "Fox UI Gallery",
+  "description": "Dev-only widget gallery. Never published.",
+  "environment": "client",
+  "entrypoints": { "client": ["io.github.watdafawx.foxui.gallery.Gallery"] },
+  "depends": { "fox_ui": "*", "fabric-api": "*", "minecraft": "1.21.1" }
+}
