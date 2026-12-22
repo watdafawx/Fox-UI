@@ -1,5 +1,8 @@
 package io.github.watdafawx.foxui;
 
+import java.lang.reflect.Field;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.Supplier;
 
 import org.jetbrains.annotations.Nullable;
@@ -16,10 +19,16 @@ import net.minecraft.util.Mth;
  * blinking cursor, selection highlight, and optional placeholder text.
  */
 public class KitEditBox extends EditBox {
+    private static final @Nullable Field DISPLAY_POS_FIELD = findEditBoxIntField("displayPos", "field_2103");
+    private static final @Nullable Field HIGHLIGHT_POS_FIELD = findEditBoxIntField("highlightPos", "field_2101");
+    private static final Map<EditBox, ScrollMirror> FALLBACK_SCROLL = new WeakHashMap<>();
+
     private final Font fontRef;
     private final Supplier<GuiKitTheme> themeSupplier;
     private long focusStartMs = Util.getMillis();
     private boolean editableFlag = true;
+    private int trackedDisplayPos;
+    private int trackedHighlightPos;
     @Nullable
     private Component placeholder;
 
@@ -65,6 +74,20 @@ public class KitEditBox extends EditBox {
     }
 
     @Override
+    public void setCursorPosition(int pos) {
+        super.setCursorPosition(pos);
+        trackedDisplayPos = stepDisplayPos(fontRef, getValue(), getInnerWidth(), trackedDisplayPos, getCursorPosition());
+    }
+
+    @Override
+    public void setHighlightPos(int pos) {
+        super.setHighlightPos(pos);
+        int clamped = Mth.clamp(pos, 0, getValue().length());
+        trackedHighlightPos = clamped;
+        trackedDisplayPos = stepDisplayPos(fontRef, getValue(), getInnerWidth(), trackedDisplayPos, clamped);
+    }
+
+    @Override
     public void renderWidget(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
         applyTheme(themeSupplier.get());
         paint(this, gg, fontRef, themeSupplier.get(), editableFlag && this.active, placeholder, focusStartMs);
@@ -81,12 +104,12 @@ public class KitEditBox extends EditBox {
 
         int textColor = editable ? theme.fieldText : theme.fieldDisabledText;
         int padX = 4;
-        int innerW = Math.max(4, width - padX * 2);
+        int innerW = box.isBordered() ? Math.max(0, box.getInnerWidth()) : Math.max(4, width - padX * 2);
         int textX = x + padX;
         int textY = y + (height - 8) / 2;
 
         String full = box.getValue();
-        gg.enableScissor(x + 2, y + 1, x + width - 2, y + height - 1);
+        GuiKitTheme.enablePoseScissor(gg, x + 2, y + 1, x + width - 2, y + height - 1);
 
         if (full.isEmpty() && !focused && placeholder != null) {
             String ph = fontRef.plainSubstrByWidth(placeholder.getString(), innerW);
@@ -96,19 +119,14 @@ public class KitEditBox extends EditBox {
         }
 
         int cursor = Mth.clamp(box.getCursorPosition(), 0, full.length());
-        int displayPos = 0;
-        if (fontRef.width(full) > innerW) {
-            String upToCursor = full.substring(0, cursor);
-            while (displayPos < cursor && fontRef.width(upToCursor.substring(displayPos)) > innerW - 4)
-                displayPos++;
-        }
+        int displayPos = resolveDisplayPos(box, fontRef, full, cursor, innerW);
         String shown = fontRef.plainSubstrByWidth(full.substring(displayPos), innerW);
 
-        String highlighted = box.getHighlighted();
-        if (editable && focused && !highlighted.isEmpty()) {
-            int selStart = full.indexOf(highlighted, Math.max(0, cursor - highlighted.length()));
-            if (selStart >= 0) {
-                int selEnd = selStart + highlighted.length();
+        if (editable && focused) {
+            int highlightPos = resolveHighlightPos(box, full, cursor);
+            if (highlightPos != cursor) {
+                int selStart = Math.min(cursor, highlightPos);
+                int selEnd = Math.max(cursor, highlightPos);
                 int a = Mth.clamp(selStart - displayPos, 0, shown.length());
                 int b = Mth.clamp(selEnd - displayPos, 0, shown.length());
                 if (b > a) {
@@ -122,12 +140,91 @@ public class KitEditBox extends EditBox {
 
         if (editable && focused) {
             boolean blink = ((Util.getMillis() - focusStartMs) / 400L) % 2L == 0L;
-            if (blink) {
-                int relCursor = Mth.clamp(cursor - displayPos, 0, shown.length());
+            int relCursor = cursor - displayPos;
+            if (blink && relCursor >= 0 && relCursor <= shown.length()) {
                 int cx = textX + fontRef.width(shown.substring(0, relCursor));
                 gg.fill(cx, textY - 1, cx + 1, textY + 9, textColor);
             }
         }
         gg.disableScissor();
+    }
+
+    /** Mirrors vanilla {@code EditBox.scrollTo(int)} so drawing and {@code EditBox.onClick} share the same offset. */
+    private static int stepDisplayPos(@Nullable Font font, String value, int innerW, int displayPos, int pos) {
+        if (font == null)
+            return displayPos;
+        int len = value.length();
+        displayPos = Mth.clamp(displayPos, 0, len);
+        String visible = font.plainSubstrByWidth(value.substring(displayPos), innerW);
+        int end = visible.length() + displayPos;
+        if (pos == displayPos) {
+            displayPos -= font.plainSubstrByWidth(value, innerW, true).length();
+        }
+        if (pos > end) {
+            displayPos += pos - end;
+        } else if (pos <= displayPos) {
+            displayPos -= displayPos - pos;
+        }
+        return Mth.clamp(displayPos, 0, len);
+    }
+
+    private static int resolveDisplayPos(EditBox box, Font font, String full, int cursor, int innerW) {
+        if (box instanceof KitEditBox kb) {
+            return Mth.clamp(kb.trackedDisplayPos, 0, full.length());
+        }
+        if (DISPLAY_POS_FIELD != null) {
+            try {
+                return Mth.clamp(DISPLAY_POS_FIELD.getInt(box), 0, full.length());
+            } catch (IllegalAccessException ignored) {
+            }
+        }
+        ScrollMirror mirror = FALLBACK_SCROLL.computeIfAbsent(box, k -> new ScrollMirror());
+        if (!full.equals(mirror.lastValue) || cursor != mirror.lastCursor || innerW != mirror.lastInnerW) {
+            mirror.displayPos = stepDisplayPos(font, full, innerW, mirror.displayPos, cursor);
+            mirror.lastValue = full;
+            mirror.lastCursor = cursor;
+            mirror.lastInnerW = innerW;
+        }
+        return Mth.clamp(mirror.displayPos, 0, full.length());
+    }
+
+    private static int resolveHighlightPos(EditBox box, String full, int cursor) {
+        if (box instanceof KitEditBox kb) {
+            return Mth.clamp(kb.trackedHighlightPos, 0, full.length());
+        }
+        if (HIGHLIGHT_POS_FIELD != null) {
+            try {
+                return Mth.clamp(HIGHLIGHT_POS_FIELD.getInt(box), 0, full.length());
+            } catch (IllegalAccessException ignored) {
+            }
+        }
+        String highlighted = box.getHighlighted();
+        if (highlighted.isEmpty())
+            return cursor;
+        int selStart = full.indexOf(highlighted, Math.max(0, cursor - highlighted.length()));
+        if (selStart < 0)
+            return cursor;
+        return selStart == cursor ? selStart + highlighted.length() : selStart;
+    }
+
+    private static @Nullable Field findEditBoxIntField(String... names) {
+        for (String name : names) {
+            try {
+                Field f = EditBox.class.getDeclaredField(name);
+                if (f.getType() == int.class) {
+                    f.setAccessible(true);
+                    return f;
+                }
+            } catch (ReflectiveOperationException | SecurityException ignored) {
+            }
+        }
+        return null;
+    }
+
+    private static final class ScrollMirror {
+        int displayPos;
+        String lastValue = "";
+        int lastCursor = -1;
+        int lastInnerW = -1;
     }
 }

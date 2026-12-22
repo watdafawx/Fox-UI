@@ -3,10 +3,17 @@ package io.github.watdafawx.foxui;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
+import org.lwjgl.glfw.GLFW;
+
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
 
 /**
@@ -81,9 +88,12 @@ public final class KitScrollbar extends AbstractWidget {
 
     @Override
     protected void renderWidget(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
+        GuiKitTheme t = themeSupplier.get();
         boolean live = scrollable();
-        paint(gg, themeSupplier.get(), getX(), getY(), width, height, thumbY(), live,
+        paint(gg, t, getX(), getY(), width, height, thumbY(), live,
                 live && (dragging || (isHovered() && mouseOverThumb(mouseY))));
+        if (active && isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard())
+            gg.renderOutline(getX(), getY(), width, height, t.focusRing);
     }
 
     /**
@@ -138,6 +148,53 @@ public final class KitScrollbar extends AbstractWidget {
     }
 
     @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (!active || !visible || !isFocused() || !scrollable())
+            return false;
+        int bigStep = (int) Math.min(Integer.MAX_VALUE, (long) step * 5);
+        int delta = Screen.hasShiftDown() ? bigStep : step;
+        if (keyCode == GLFW.GLFW_KEY_UP) {
+            moveTo(value - delta);
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_DOWN) {
+            moveTo(value + delta);
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_PAGE_UP) {
+            moveTo(value - bigStep);
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_PAGE_DOWN) {
+            moveTo(value + bigStep);
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_HOME) {
+            moveTo(min);
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_END) {
+            moveTo(max);
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    protected MutableComponent createNarrationMessage() {
+        Component label = getMessage().getString().isEmpty() ? Component.literal("Scrollbar") : getMessage();
+        if (!scrollable())
+            return label.copy();
+        int pct = Math.round(100F * (value - min) / (max - min));
+        return CommonComponents.optionNameValue(label, Component.literal(pct + "%"));
+    }
+
+    @Override
     protected void updateWidgetNarration(NarrationElementOutput output) {
+        output.add(NarratedElementType.TITLE, createNarrationMessage());
+        if (active && scrollable()) {
+            output.add(NarratedElementType.USAGE, Component.translatable(
+                    isFocused() ? "narration.selection.usage" : "narration.slider.usage.hovered"));
+        }
     }
 }

@@ -8,6 +8,7 @@ import java.util.Locale;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
+import org.joml.Matrix4f;
 
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -17,6 +18,7 @@ import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.util.Mth;
 
 /**
  * Shared AE2-style visual theme, surface sampler, WCAG AA contrast solver and drawing helpers.
@@ -949,6 +951,24 @@ public final class GuiKitTheme {
             keycap(gg, x, y, w, h - 1, 1, k.outline(), k.rim(), k.face(), k.side());
     }
 
+    /** Transforms local {@code [minX, minY, maxX, maxY]} through the current pose stack before enabling scissor. */
+    static void enablePoseScissor(GuiGraphics gg, int minX, int minY, int maxX, int maxY) {
+        Matrix4f m = gg.pose().last().pose();
+        float x00 = m.m00() * minX + m.m10() * minY + m.m30();
+        float y00 = m.m01() * minX + m.m11() * minY + m.m31();
+        float x10 = m.m00() * maxX + m.m10() * minY + m.m30();
+        float y10 = m.m01() * maxX + m.m11() * minY + m.m31();
+        float x01 = m.m00() * minX + m.m10() * maxY + m.m30();
+        float y01 = m.m01() * minX + m.m11() * maxY + m.m31();
+        float x11 = m.m00() * maxX + m.m10() * maxY + m.m30();
+        float y11 = m.m01() * maxX + m.m11() * maxY + m.m31();
+        int sx0 = Mth.floor(Math.min(Math.min(x00, x10), Math.min(x01, x11)));
+        int sy0 = Mth.floor(Math.min(Math.min(y00, y10), Math.min(y01, y11)));
+        int sx1 = Mth.ceil(Math.max(Math.max(x00, x10), Math.max(x01, x11)));
+        int sy1 = Mth.ceil(Math.max(Math.max(y00, y10), Math.max(y01, y11)));
+        gg.enableScissor(sx0, sy0, sx1, sy1);
+    }
+
     /** Draws text clipped to {@code [minX, maxX]}, smoothly panning horizontally if it overflows. */
     public static void drawClippedText(GuiGraphics gg, Font font, Component text, int minX, int maxX, int y, int color, boolean shadow) {
         int avail = maxX - minX;
@@ -959,7 +979,7 @@ public final class GuiKitTheme {
             gg.drawString(font, text, minX, y, color, shadow);
             return;
         }
-        gg.enableScissor(minX, y - 1, maxX, y + 10);
+        enablePoseScissor(gg, minX, y - 1, maxX, y + 10);
         int overflow = w - avail;
         double t = (Math.sin(Util.getMillis() / 1000.0 * 1.4) + 1.0) * 0.5;
         gg.drawString(font, text, minX - (int) Math.round(overflow * t), y, color, shadow);

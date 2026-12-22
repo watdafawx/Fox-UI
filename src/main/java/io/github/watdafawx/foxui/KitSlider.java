@@ -3,13 +3,18 @@ package io.github.watdafawx.foxui;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
+import org.lwjgl.glfw.GLFW;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
 
 /**
@@ -98,13 +103,17 @@ public final class KitSlider extends AbstractWidget {
         return 0xFF000000 | (r << 16) | (g << 8) | b;
     }
 
-    private void setFromMouse(double mouseX) {
-        double frac = Mth.clamp((mouseX - (getX() + 2)) / Math.max(1.0, width - 4), 0.0, 1.0);
-        int next = Mth.clamp((int) Math.round(min + frac * (max - min)), min, max);
+    private void apply(int next) {
+        next = Mth.clamp(next, min, max);
         if (next != current) {
             current = next;
             onChange.accept(current);
         }
+    }
+
+    private void setFromMouse(double mouseX) {
+        double frac = Mth.clamp((mouseX - (getX() + 2)) / Math.max(1.0, width - 4), 0.0, 1.0);
+        apply((int) Math.round(min + frac * (max - min)));
     }
 
     @Override
@@ -134,16 +143,39 @@ public final class KitSlider extends AbstractWidget {
         int dir = scrollY > 0 ? 1 : (scrollY < 0 ? -1 : 0);
         if (dir == 0)
             return false;
-        int next = Mth.clamp(current + dir * step, min, max);
-        if (next != current) {
-            current = next;
-            onChange.accept(current);
-        }
+        apply(current + dir * step);
         return true;
     }
 
     @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (!active || !visible || !isFocused())
+            return false;
+        int step = Screen.hasShiftDown() ? 5 : 1;
+        if (keyCode == GLFW.GLFW_KEY_LEFT) {
+            apply(current - step);
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_RIGHT) {
+            apply(current + step);
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    protected MutableComponent createNarrationMessage() {
+        Component val = Component.literal(current + suffix);
+        Component msg = label.isEmpty() ? val : CommonComponents.optionNameValue(Component.literal(label), val);
+        return Component.translatable("gui.narrate.slider", msg);
+    }
+
+    @Override
     protected void updateWidgetNarration(NarrationElementOutput output) {
-        defaultButtonNarrationText(output);
+        output.add(NarratedElementType.TITLE, createNarrationMessage());
+        if (active) {
+            output.add(NarratedElementType.USAGE, Component.translatable(
+                    isFocused() ? "narration.slider.usage.focused" : "narration.slider.usage.hovered"));
+        }
     }
 }

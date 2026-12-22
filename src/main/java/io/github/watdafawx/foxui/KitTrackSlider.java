@@ -1,16 +1,23 @@
 package io.github.watdafawx.foxui;
 
+import java.util.Objects;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
+
+import org.lwjgl.glfw.GLFW;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
 
 /**
@@ -33,6 +40,12 @@ public final class KitTrackSlider extends AbstractWidget {
     private boolean dirty;
     private IntFunction<String> formatter;
     private IntConsumer onCommit;
+    private int cachedValueW = -1;
+    private Font cachedFont;
+    private Language cachedLanguage;
+    private boolean cachedUnicode;
+    private int cachedSampleValue;
+    private String cachedSampleText;
 
     /** {@code labelW} reserves that many pixels for the label (0 = no label). */
     public KitTrackSlider(Supplier<GuiKitTheme> themeSupplier, int x, int y, int w, int h, Component label, int labelW,
@@ -51,6 +64,7 @@ public final class KitTrackSlider extends AbstractWidget {
     /** Shows {@code f(value)} instead of {@code value + suffix} (named steps such as "Game" / "Auto" / "3x"). */
     public KitTrackSlider formatter(IntFunction<String> f) {
         this.formatter = f;
+        this.cachedValueW = -1;
         return this;
     }
 
@@ -76,6 +90,20 @@ public final class KitTrackSlider extends AbstractWidget {
     }
 
     private int valueW(Font font) {
+        Language lang = Language.getInstance();
+        boolean unicode = Minecraft.getInstance().isEnforceUnicode();
+        if (cachedValueW < 0 || cachedFont != font || cachedLanguage != lang || cachedUnicode != unicode) {
+            cachedValueW = computeValueW(font);
+            cachedFont = font;
+            cachedLanguage = lang;
+            cachedUnicode = unicode;
+            cachedSampleValue = current;
+            cachedSampleText = text(current);
+        }
+        return cachedValueW;
+    }
+
+    private int computeValueW(Font font) {
         if (formatter == null)
             return Math.max(font.width(max + suffix), font.width(min + suffix)) + 4;
 
@@ -102,6 +130,13 @@ public final class KitTrackSlider extends AbstractWidget {
         int textY = t.centredTextY(y, height);
         int textCol = active ? t.text : t.muted;
 
+        String val = text(current);
+        int valW = font.width(val);
+        if (formatter != null && cachedValueW >= 0
+                && ((current == cachedSampleValue && !Objects.equals(val, cachedSampleText)) || valW + 4 > cachedValueW)) {
+            cachedValueW = -1;
+        }
+
         if (labelW > 0)
             GuiKitTheme.drawClippedText(gg, font, label, x, x + labelW, textY, textCol, false);
 
@@ -121,8 +156,7 @@ public final class KitTrackSlider extends AbstractWidget {
         boolean focused = active && isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard();
         t.drawHandle(gg, hx - HANDLE_W / 2, y, HANDLE_W, height, active, hot || focused, false);
 
-        String val = text(current);
-        gg.drawString(font, val, x + width - font.width(val), textY, textCol, false);
+        gg.drawString(font, val, x + width - valW, textY, textCol, false);
     }
 
     private void setFromMouse(double mouseX) {
@@ -176,13 +210,13 @@ public final class KitTrackSlider extends AbstractWidget {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (!active || !isFocused())
+        if (!active || !visible || !isFocused())
             return false;
-        if (keyCode == 263) { // left
+        if (keyCode == GLFW.GLFW_KEY_LEFT) {
             apply(current - (Screen.hasShiftDown() ? 5 : 1));
             return true;
         }
-        if (keyCode == 262) { // right
+        if (keyCode == GLFW.GLFW_KEY_RIGHT) {
             apply(current + (Screen.hasShiftDown() ? 5 : 1));
             return true;
         }
@@ -190,7 +224,18 @@ public final class KitTrackSlider extends AbstractWidget {
     }
 
     @Override
+    protected MutableComponent createNarrationMessage() {
+        Component val = Component.literal(text(current));
+        Component msg = label.getString().isEmpty() ? val : CommonComponents.optionNameValue(label, val);
+        return Component.translatable("gui.narrate.slider", msg);
+    }
+
+    @Override
     protected void updateWidgetNarration(NarrationElementOutput output) {
-        defaultButtonNarrationText(output);
+        output.add(NarratedElementType.TITLE, createNarrationMessage());
+        if (active) {
+            output.add(NarratedElementType.USAGE, Component.translatable(
+                    isFocused() ? "narration.slider.usage.focused" : "narration.slider.usage.hovered"));
+        }
     }
 }
