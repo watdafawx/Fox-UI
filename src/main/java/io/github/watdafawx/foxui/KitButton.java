@@ -20,7 +20,6 @@ public class KitButton extends Button {
     protected final Supplier<GuiKitTheme> themeSupplier;
     private final boolean crosshairIcon;
     private boolean selected;
-    private boolean primary;
     @Nullable
     private IntConsumer onScroll;
 
@@ -40,8 +39,9 @@ public class KitButton extends Button {
         return this;
     }
 
+    /** @deprecated has no effect: a primary button looks like any other. */
+    @Deprecated
     public KitButton setPrimary(boolean primary) {
-        this.primary = primary;
         return this;
     }
 
@@ -57,7 +57,7 @@ public class KitButton extends Button {
     @Override
     protected void renderWidget(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
         GuiKitTheme theme = theme();
-        paintFace(gg, theme, this, selected, primary);
+        paintFace(gg, theme, this, selected);
         boolean hot = isHot(this);
         renderLabel(gg, labelColor(theme, this, selected), theme.buttonTextYOffset(active, hot));
     }
@@ -77,12 +77,21 @@ public class KitButton extends Button {
     /**
      * The button face of any button-shaped widget, so widgets that cannot extend {@link KitButton} (the owo ones) look exactly
      * the same. AE2's language has no accent outline or underline: a selected button stands lit in AE2's light-blue selection face,
-     * a hovered or keyboard-focused one is that face pressed 1 px, and a primary button is an ordinary AE2 button (its place in the
-     * layout, not a colour, marks it). {@code primary} is kept for callers and has no visual effect.
+     * a hovered or keyboard-focused one is that face pressed 1 px.
      */
     public static void paintFace(GuiGraphics gg, GuiKitTheme theme, net.minecraft.client.gui.components.AbstractWidget w,
-                                 boolean selected, boolean primary) {
+                                 boolean selected) {
         theme.drawButtonBg(gg, w.getX(), w.getY(), w.getWidth(), w.getHeight(), w.active, isHot(w), selected);
+    }
+
+    /**
+     * @deprecated {@code primary} has no effect: use
+     * {@link #paintFace(GuiGraphics, GuiKitTheme, net.minecraft.client.gui.components.AbstractWidget, boolean)}.
+     */
+    @Deprecated
+    public static void paintFace(GuiGraphics gg, GuiKitTheme theme, net.minecraft.client.gui.components.AbstractWidget w,
+                                 boolean selected, boolean primary) {
+        paintFace(gg, theme, w, selected);
     }
 
     /** A centred label on a button face drawn by {@link #paintFace}: contrast-checked colour, no shadow. */
@@ -97,7 +106,7 @@ public class KitButton extends Button {
         int yOff = theme.buttonTextYOffset(w.active, isHot(w));
         Font font = Minecraft.getInstance().font;
         int startX = w.getX() + Math.max(3, (w.getWidth() - font.width(msg)) / 2);
-        GuiKitTheme.drawClippedText(gg, font, msg, startX, w.getX() + w.getWidth() - 3, w.getY() + (w.getHeight() - 7) / 2 + yOff, color, theme.btnShadow);
+        GuiKitTheme.drawClippedText(gg, font, msg, startX, w.getX() + w.getWidth() - 3, w.getY() + (w.getHeight() - 7) / 2 + yOff, color, false);
     }
 
     protected void renderLabel(GuiGraphics gg, int color, int yOff) {
@@ -111,7 +120,7 @@ public class KitButton extends Button {
         int textY = getY() + (height - 7) / 2 + yOff;
         if (crosshairIcon)
             drawCrosshair(gg, startX, textY, color);
-        GuiKitTheme.drawClippedText(gg, font, msg, startX + iconW, getX() + width - 3, textY, color, theme.btnShadow);
+        GuiKitTheme.drawClippedText(gg, font, msg, startX + iconW, getX() + width - 3, textY, color, false);
     }
 
     @Override

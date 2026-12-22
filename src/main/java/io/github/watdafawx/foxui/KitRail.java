@@ -38,7 +38,6 @@ public final class KitRail {
     private final int across;
     private int cursor = INSET;
     private int count;
-    private int zebra;
     private boolean first = true;
 
     /**
@@ -71,7 +70,7 @@ public final class KitRail {
             button.setWidth(along);
             button.setHeight(plate);
         }
-        button.place(zebra++, edge);
+        button.place(edge);
         cursor += along;
         count++;
         return button;

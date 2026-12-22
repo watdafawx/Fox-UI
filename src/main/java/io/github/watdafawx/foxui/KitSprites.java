@@ -35,10 +35,14 @@ public final class KitSprites {
     }
 
     /**
-     * Icons from AE2's {@code states.png}. {@code (u, v)} is the 16x16 cell in the sheet ({@code u = -1}: no AE2 cell); {@code mask} is the fallback
-     * drawn in a single colour, one character per pixel ({@code #} = set).
+     * The kit's icons, from one of three sources. {@code Icon(sheet)}: a column of our own sheets, the same on every skin and tinted with
+     * the colour passed to {@link #drawIcon}: 0-5 are the 16 px columns of {@code kit_icons_mono.png}, 6 and up the 48 px columns of
+     * {@code kit_controls.png} (column {@code sheet - 6}). {@code Icon(u, v, mask)}: the 16x16 cell at {@code (u, v)} of AE2's
+     * {@code states.png} on the AE2 skin, else the mask. {@code u = -1}: always the mask, drawn in the tint, one character per pixel
+     * ({@code #} = the tint, {@code +} = a darker shade of it).
      */
     public enum Icon {
+        // kit_controls.png, but for INVALID, which is an AE2 cell with a mask fallback.
         ARROW_UP(6),
         ARROW_DOWN(7),
         ARROW_RIGHT(8),
@@ -50,10 +54,9 @@ public final class KitSprites {
         UNLOCKED(13),
         COG(15),
         HELP(14),
-        // All except SETTINGS below come from our own kit_icons_mono.png (96x16, one 16 px column each): white and grey glyphs, tinted with the
-        // colour passed to drawIcon (the button text colour, so contrast is already handled). Same on every skin.
+        // kit_icons_mono.png (96x16): white and grey glyphs. SETTINGS is the exception, it shares COG's column of kit_controls.png.
         SUN(0), MOON(1), SETTINGS(15), STAR(3), STAR_OUTLINE(4), SLIDERS(5),
-        // Since 1.1.0: pixel masks (no sheet cell, so the owner's sheets stay untouched). '#' is the tint, '+' a 1 px shade of it.
+        // Since 1.1.0: pixel masks (no sheet cell, so the owner's sheets stay untouched). '#' is the tint, '+' a shade of it.
         UNDO(-1, 0,
                 "..#........",
                 ".##........",
@@ -130,7 +133,7 @@ public final class KitSprites {
         final int u;
         final int v;
         final String[] mask;
-        /** Column in {@code kit_icons.png}, or -1 for an AE2 cell / mask icon. */
+        /** Column over both kit sheets (0-5 {@code kit_icons_mono.png}, 6+ {@code kit_controls.png}), or -1 for an AE2 cell / mask icon. */
         final int sheet;
 
         Icon(int u, int v, String... mask) {

@@ -156,7 +156,7 @@ public final class KitDisplayMenu {
             int startX = getX() + Math.max(3, (width - iconW - gap - font.width(msg)) / 2);
             int textY = getY() + (height - 7) / 2 + yOff;
             KitSprites.drawIcon(gg, t, icon, startX, getY() + (height - 16) / 2 + yOff, color);
-            GuiKitTheme.drawClippedText(gg, font, msg, startX + iconW + gap, getX() + width - 3, textY, color, t.btnShadow);
+            GuiKitTheme.drawClippedText(gg, font, msg, startX + iconW + gap, getX() + width - 3, textY, color, false);
         }
     }
 

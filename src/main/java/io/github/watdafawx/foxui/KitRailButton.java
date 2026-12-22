@@ -28,7 +28,6 @@ public class KitRailButton extends Button {
     private final IconPainter icon;
     private boolean selected;
     private boolean showLabel;
-    private int zebra;
     private KitRail.Edge edge = KitRail.Edge.RIGHT;
 
     public KitRailButton(Supplier<GuiKitTheme> themeSupplier, int x, int y, int w, int h, Component label, Component tooltip,
@@ -67,8 +66,7 @@ public class KitRailButton extends Button {
     }
 
     /** Set by {@link KitRail#add}. */
-    KitRailButton place(int zebra, KitRail.Edge edge) {
-        this.zebra = zebra;
+    KitRailButton place(KitRail.Edge edge) {
         this.edge = edge;
         return this;
     }
@@ -80,9 +78,9 @@ public class KitRailButton extends Button {
                 : selected ? GuiKitTheme.KeyState.SELECTED
                 : isHovered() ? GuiKitTheme.KeyState.HOVER : GuiKitTheme.KeyState.REST;
         int x = getX(), y = getY(), w = getWidth(), h = getHeight();
-        t.drawRailPlate(gg, x, y, w, h, zebra, state, edge);
+        t.drawRailPlate(gg, x, y, w, h, state, edge);
 
-        int color = t.railText(zebra, state);
+        int color = t.railText(state);
         // The 16 px icon is squeezed only when the plate is too short for it (its frame takes 1 px each side).
         float scale = Math.min(1F, (Math.min(w, h) - 2) / 16F);
         float ix = showLabel ? x + 4 : x + (w - 16 * scale) / 2F;
