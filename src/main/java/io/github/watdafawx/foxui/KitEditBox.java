@@ -109,7 +109,7 @@ public class KitEditBox extends EditBox {
         int textY = y + (height - 8) / 2;
 
         String full = box.getValue();
-        GuiKitTheme.enablePoseScissor(gg, x + 2, y + 1, x + width - 2, y + height - 1);
+        GuiShapes.enablePoseScissor(gg, x + 2, y + 1, x + width - 2, y + height - 1);
 
         if (full.isEmpty() && !focused && placeholder != null) {
             String ph = fontRef.plainSubstrByWidth(placeholder.getString(), innerW);

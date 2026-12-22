@@ -46,7 +46,7 @@ public class KitValueButton extends KitButton {
 
         int labelX = getX() + 6;
         int labelY = getY() + (height - 7) / 2 + yOff;
-        GuiKitTheme.drawClippedText(gg, font, shortLabel, labelX, pillX - 4, labelY, color, theme.btnShadow);
+        GuiKitTheme.drawClippedText(gg, font, shortLabel, labelX, pillX - 4, labelY, color, false);
 
         GuiKitTheme.PillColors colors = !active
                 ? GuiKitTheme.PILL_DIS_NEUTRAL

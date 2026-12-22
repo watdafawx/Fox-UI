@@ -58,7 +58,7 @@ public class KitToggleButton extends KitButton {
             color = GuiKitTheme.ensureContrast(theme.error, theme.btnBg, 4.5);
         int labelX = getX() + 6;
         int labelY = getY() + (height - 7) / 2 + yOff;
-        GuiKitTheme.drawClippedText(gg, font, shortLabel, labelX, pillX - 4, labelY, color, theme.btnShadow);
+        GuiKitTheme.drawClippedText(gg, font, shortLabel, labelX, pillX - 4, labelY, color, false);
 
         int pillBg = !active ? theme.pillDisBg : (on ? theme.pillOnBg : theme.pillOffBg);
         int pillBorder = !active ? theme.pillDisBorder : (on ? theme.pillOnBorder : theme.pillOffBorder);
