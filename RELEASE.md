@@ -1,3 +1,12 @@
+## 1.3.0
+
+- Popovers, the display menu and per-screen GUI scale now come from the library (see docs/popovers.md).
+- Includes the unpublished 1.2.x work: smoked glass surfaces, world blur and icon rails.
+- Fixed: cursor placement in long text fields, clipped text under moved or scaled screens, dimming of disabled item rail buttons, and slow sliders with large ranges.
+- Keyboard control and narration for sliders and scrollbars.
+- Disabled sliders and segmented controls show their state; glass popovers are easier to read.
+- `PlainEditBox.setShadowless(true)` draws text without a shadow.
+
 Shared widgets, theme-aware icons and light and dark themes for Minecraft 1.21.1. The consuming mods include Fox UI automatically. Players do not need a separate download.
 
 Developers can use the [Maven setup instructions](https://github.com/watdafawx/Fox-UI#add-a-mod) or download the source and loader-specific JARs below.

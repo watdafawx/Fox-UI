@@ -192,6 +192,7 @@ final class GalleryScreen extends Screen implements KitScaled {
         off.active = false;
         off.setEditable(false);
         PlainEditBox plain = new PlainEditBox(font, x + 112, y + 50, 108, 16, text("Plain"));
+        plain.setShadowless(true);
         plain.setMaxLength(200);
         plain.setHint(text("PlainEditBox"));
         addRenderableWidget(plain);
@@ -263,7 +264,7 @@ final class GalleryScreen extends Screen implements KitScaled {
     }
 
     private PlainEditBox plainBox(int x, int y, int w, String value) {
-        PlainEditBox box = new PlainEditBox(font, x, y, w, 16, text("Plain"));
+        PlainEditBox box = new PlainEditBox(font, x, y, w, 16, text("Plain")).setShadowless(true);
         box.setMaxLength(200);
         box.setValue(value);
         return addRenderableWidget(box);

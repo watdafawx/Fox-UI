@@ -17,14 +17,14 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 
 /**
- * A vanilla {@link EditBox} whose text, hint, suggestion and append cursor are drawn without drop shadow. Vanilla draws them
+ * A vanilla {@link EditBox} that can draw its text, hint, suggestion and append cursor without drop shadow. Vanilla draws them
  * with one, which on a light panel puts a dark smear behind dark text. Use this instead of {@code new EditBox(...)} for any
  * field a screen paints its own background for; use {@link KitEditBox} when the field should also draw the AE2 field
  * background. A bordered field still draws vanilla's text field sprite; call {@code setBordered(false)} to draw your own.
  *
- * <p>Otherwise it looks and behaves as vanilla's, including the formatter and text colours. It draws itself, so mixins into
- * {@code EditBox.renderWidget} (including the shadow-removing ones consuming mods used to need) have no effect on it, and
- * NeoForge's {@code setTextShadow} is ignored.
+ * <p>By default it draws exactly as vanilla's, so mixins into {@code EditBox.renderWidget} still apply. After
+ * {@link #setShadowless setShadowless(true)} it draws itself: it looks and behaves as vanilla's without the shadow, including
+ * the formatter and text colours, but those mixins no longer run for it and NeoForge's {@code setTextShadow} is ignored.
  */
 public class PlainEditBox extends EditBox {
     private static final WidgetSprites SPRITES = new WidgetSprites(ResourceLocation.withDefaultNamespace("widget/text_field"),
@@ -36,6 +36,7 @@ public class PlainEditBox extends EditBox {
     private int textColorUneditable = 0xFF707070;
     private int maxLength = 32;
     private boolean editable = true;
+    private boolean shadowless;
     private long focusStartMs = Util.getMillis();
     private BiFunction<String, Integer, FormattedCharSequence> formatter =
             (text, start) -> FormattedCharSequence.forward(text, Style.EMPTY);
@@ -45,6 +46,12 @@ public class PlainEditBox extends EditBox {
     public PlainEditBox(Font font, int x, int y, int w, int h, Component narration) {
         super(font, x, y, w, h, narration);
         this.fontRef = font;
+    }
+
+    /** Draws this field's text itself, without drop shadow (see the class notes). Off by default. Since 1.3.0. */
+    public PlainEditBox setShadowless(boolean shadowless) {
+        this.shadowless = shadowless;
+        return this;
     }
 
     @Override
@@ -96,9 +103,13 @@ public class PlainEditBox extends EditBox {
         super.setSuggestion(suggestion);
     }
 
-    /** Vanilla's {@code EditBox.renderWidget} with every shadow off. */
+    /** Vanilla's drawing, or when shadowless a copy of it with every shadow off. */
     @Override
     public void renderWidget(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
+        if (!shadowless) {
+            super.renderWidget(gg, mouseX, mouseY, partialTick);
+            return;
+        }
         if (!isVisible())
             return;
         boolean bordered = isBordered();
