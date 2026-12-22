@@ -7,6 +7,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
@@ -92,7 +93,7 @@ public class KitRailButton extends Button {
         icon.paint(gg, t, color);
         gg.pose().popPose();
         if (state == GuiKitTheme.KeyState.DISABLED)
-            gg.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0x88000000 | (t.btnDisabledBg & 0xFFFFFF));
+            gg.fill(RenderType.guiOverlay(), x + 1, y + 1, x + w - 1, y + h - 1, 0x88000000 | (t.btnDisabledBg & 0xFFFFFF));
 
         if (showLabel) {
             Font font = Minecraft.getInstance().font;

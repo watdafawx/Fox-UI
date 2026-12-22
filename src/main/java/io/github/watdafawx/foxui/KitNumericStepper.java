@@ -14,6 +14,7 @@ import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 
 /**
  * A {@code - [value] +} stepper: square minus and plus buttons around a sunken readout. Click a button, scroll anywhere over it, or
@@ -42,11 +43,13 @@ public class KitNumericStepper extends AbstractWidget {
         this.shiftStep = Math.max(1, shiftStep);
         this.onChange = onChange;
         this.value = clamp(value);
+        setMessage(formatter.apply(this.value));
     }
 
     /** How the value reads (units, a name per value, ...). */
     public KitNumericStepper formatter(IntFunction<Component> formatter) {
         this.formatter = formatter;
+        setMessage(formatter.apply(this.value));
         return this;
     }
 
@@ -175,7 +178,16 @@ public class KitNumericStepper extends AbstractWidget {
     }
 
     @Override
+    protected MutableComponent createNarrationMessage() {
+        return wrapDefaultNarrationMessage(formatter.apply(value));
+    }
+
+    @Override
     protected void updateWidgetNarration(NarrationElementOutput output) {
         output.add(NarratedElementType.TITLE, createNarrationMessage());
+        if (active) {
+            output.add(NarratedElementType.USAGE, Component.translatable(
+                    isFocused() ? "narration.slider.usage.focused" : "narration.button.usage.hovered"));
+        }
     }
 }
