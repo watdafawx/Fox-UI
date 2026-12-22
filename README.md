@@ -57,8 +57,21 @@ Since 1.2.0 `KitBackdrop` blurs the world behind a glass screen once per frame: 
 Since 1.2.1 the kit has icon-only rails: `KitRail` lays out `KitRailButton` plates (vertical or horizontal) and draws the recessed gutter behind them; every plate is an ordinary kit button (raised key, or a frosted pane on glass), so each entry reads as a button while idle. Hover presses the plate, the selected one stands as the lit key with a bar on the edge that faces the content, a disabled one is flat, and keyboard focus draws the kit focus ring. `KitRailButton.item(...)` and `.icon(...)` take an item stack or kit icon (any painter works), and `setShowLabel(true)` adds the name beside the icon for a wide rail. Build it with `rail.add(button, along)`, add each button as a widget, and call `rail.render(gg)` from the screen background.
 Since 1.1.0 the kit also has `KitSegmentedControl`, `KitNumericStepper`, `KitCollapsibleHeader` and the icons
 `UNDO`, `REDO`, `LOCK`, `UNLOCK`, `CHEVRON_DOWN`, `CHEVRON_RIGHT` and `DICE`.
-Pass a theme supplier to widgets. Keep saved choices, scale, translations, display menus and loader-specific popover routing in the mod.
-The widget gallery and AE2 theme checks run through Fox’s Tweaks with `build.bat runKitAe2Shot` on rig.
+Pass a theme supplier to widgets. The display cog menu (`KitDisplayMenu`), popovers, per-screen GUI scale and their translations come
+from the library. The mod only says where its choices are stored and routes its loader's events or mixins into them; see
+[docs/popovers.md](docs/popovers.md).
+
+## Widget gallery
+
+`./gradlew runGallery` (JDK 21) starts a dev client that opens every widget, state and popover from the title screen, on three pages.
+The cog switches Light / Dark, Frosted Glass and this screen's GUI scale. `-PgalleryPage=1` or `2`
+picks the first page. It lives in `src/gallery` as its own source set and dev mod, with Fabric API as a gallery-only dependency, and is in
+no published jar or source bundle. It starts muted, with its own run directory `run/gallery`.
+
+It needs a desktop, so on FOX run it on rig:
+`pwsh X:\Dev\tools\run-on-rig.ps1 -Project <this checkout> -Command 'gradlew.bat runGallery'`, then the same command with `-Stop`.
+
+AE2 theme checks run through Fox’s Tweaks with `build.bat runKitAe2Shot` on rig; the gallery has no AE2, so it shows the procedural skins.
 
 ## Artwork
 

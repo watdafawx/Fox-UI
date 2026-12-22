@@ -26,7 +26,36 @@ configurations {
     }
 }
 
+// The dev-only widget gallery (./gradlew runGallery): its own source set and mod, in no published artifact.
+sourceSets {
+    gallery {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+
+loom {
+    createRemapConfigurations(sourceSets.gallery)
+    mods {
+        fox_ui { sourceSet sourceSets.main }
+        fox_ui_gallery { sourceSet sourceSets.gallery }
+    }
+    runs {
+        gallery {
+            client()
+            name = 'Fox UI gallery'
+            source sourceSets.gallery
+            runDir 'run/gallery'
+            property 'fox_ui.gallery', 'true'
+            property 'fox_ui.gallery.page', findProperty('galleryPage') ?: '0'
+            programArgs '--width', '1600', '--height', '900'
+        }
+    }
+}
+
 dependencies {
+    // Gallery only. Fabric API's resource loader is what makes Fox UI's textures and translations load.
+    modGalleryImplementation 'net.fabricmc.fabric-api:fabric-api:0.116.7+1.21.1'
     compatBaseline "io.github.watdafawx:fox-ui-neoforge:${findProperty('compatBaseline') ?: 'latest.release'}"
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testImplementation 'org.mockito:mockito-core:5.14.2'
@@ -73,7 +102,7 @@ tasks.register('checkApiCompatibility', me.champeau.gradle.japicmp.JapicmpTask) 
     failOnSourceIncompatibility = true
     txtOutputFile = layout.buildDirectory.file('reports/japicmp/api.txt')
 }
-tasks.named('check') { dependsOn 'checkApiCompatibility' }
+tasks.named('check') { dependsOn 'checkApiCompatibility', 'compileGalleryJava' }
 publishing {
     publications {
         ['neoforge': tasks.neoJar, 'fabric': tasks.remapJar].each { loader, output ->
@@ -92,6 +121,7 @@ tasks.register('sourceBundle', Zip) {
     destinationDirectory = layout.buildDirectory.dir('repo')
     from('.') {
         include 'src/**', 'scripts/**', 'gradle/wrapper/**', 'gradlew*', '*.gradle', 'gradle.properties', 'README.md', 'LICENSE'
+        exclude 'src/gallery/**'
     }
 }
 tasks.withType(AbstractArchiveTask).configureEach {

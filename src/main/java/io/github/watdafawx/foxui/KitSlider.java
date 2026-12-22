@@ -55,27 +55,30 @@ public final class KitSlider extends AbstractWidget {
         int x = getX();
         int y = getY();
         // An AE2 text field (lit frame, shaded top) holds the readout; the progress bar runs in a deeper strip along its bottom.
-        int trackBg = theme.fieldBg;
-        theme.drawFieldBg(gg, x, y, width, height, true, false);
+        int trackBg = active ? theme.fieldBg : theme.fieldDisabledBg;
+        theme.drawFieldBg(gg, x, y, width, height, active, false);
 
         float frac = (float) (current - min) / Math.max(1, max - min);
         int innerW = Math.max(0, width - 2);
         int fillW = Math.round(innerW * frac);
         int barH = height >= 14 ? 2 : 1;
         int barTop = y + height - 1 - barH;
-        int solidAccent = 0xFF000000 | (accent & 0xFFFFFF);
+        // Disabled: the accent and both texts drop to the field's disabled ink.
+        int tint = active ? accent : theme.fieldDisabledText;
+        int solidAccent = 0xFF000000 | (tint & 0xFFFFFF);
 
         // Subtle translucent tint in the upper text zone + crisp solid progress bar in a clear bottom strip
         // so the thumb/indicator never crosses or obscures the label or value at any position.
         if (fillW > 0) {
-            int subtleFill = (0x24 << 24) | (accent & 0x00FFFFFF);
+            int subtleFill = (0x24 << 24) | (tint & 0x00FFFFFF);
             gg.fill(x + 1, y + 1, x + 1 + fillW, barTop, subtleFill);
         }
         gg.fill(x + 1, barTop, x + width - 1, y + height - 1, theme.fieldDisabledFill);
         if (fillW > 0) {
             gg.fill(x + 1, barTop, x + 1 + fillW, y + height - 1, solidAccent);
             int capX0 = x + 1 + Math.max(0, fillW - 2);
-            gg.fill(capX0, barTop, x + 1 + fillW, y + height - 1, 0xFFF2F2F2);
+            if (active)
+                gg.fill(capX0, barTop, x + 1 + fillW, y + height - 1, 0xFFF2F2F2);
         }
 
         if (active && isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard()) {
@@ -86,8 +89,8 @@ public final class KitSlider extends AbstractWidget {
         int textZoneH = barTop - (y + 1);
         int ty = y + 1 + Math.max(1, (textZoneH - 7) / 2);
         int blendedBg = blendAlpha(trackBg, solidAccent, 0x24);
-        int labelCol = GuiKitTheme.ensureContrast(0xFFF0F3FA, blendedBg, 6.0);
-        int valCol = GuiKitTheme.ensureContrast(accent, blendedBg, 5.0);
+        int labelCol = active ? GuiKitTheme.ensureContrast(0xFFF0F3FA, blendedBg, 6.0) : theme.fieldDisabledText;
+        int valCol = active ? GuiKitTheme.ensureContrast(accent, blendedBg, 5.0) : theme.fieldDisabledText;
         String val = current + suffix;
         int valW = f.width(val);
         int valX = x + width - 5 - valW;
