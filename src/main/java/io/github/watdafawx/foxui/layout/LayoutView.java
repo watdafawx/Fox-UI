@@ -1,0 +1,207 @@
+package io.github.watdafawx.foxui.layout;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.jetbrains.annotations.Nullable;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.events.AbstractContainerEventHandler;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.narration.NarratableEntry;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.screens.Screen;
+
+/**
+ * Puts a tree of {@link Node}s on an ordinary screen: {@code addRenderableWidget(new LayoutView(screen, root))} in
+ * {@code init()}. The root is given the whole screen. It lays out again by itself whenever the tree changes, and its hosted
+ * widgets are its children, so keyboard focus works as on any screen.
+ */
+public class LayoutView extends AbstractContainerEventHandler implements Renderable, NarratableEntry {
+    private final Screen screen;
+    private final Node root;
+    private @Nullable Node pressed;
+
+    public LayoutView(Screen screen, Node root) {
+        this.screen = screen;
+        this.root = root;
+        layout();
+    }
+
+    public Node root() {
+        return root;
+    }
+
+    /** Lays the tree out now if it changed since the last time. */
+    public void layout() {
+        if (root.dirty())
+            root.arrange(0, 0, screen.width, screen.height);
+    }
+
+    /** A screen hands the wheel only to a child that says the mouse is over it. */
+    @Override
+    public boolean isMouseOver(double mouseX, double mouseY) {
+        return root.contains(mouseX, mouseY);
+    }
+
+    @Override
+    public List<? extends GuiEventListener> children() {
+        layout();
+        List<GuiEventListener> widgets = new ArrayList<>();
+        collect(root, widgets);
+        return widgets;
+    }
+
+    private static void collect(Node node, List<GuiEventListener> into) {
+        if (node instanceof Widget<?> w)
+            into.add(w.widget());
+        node.children().forEach(c -> collect(c, into));
+    }
+
+    /** The nodes under the point, outermost first. */
+    private List<Node> path(double x, double y) {
+        List<Node> path = new ArrayList<>();
+        find(root, x, y, path);
+        return path;
+    }
+
+    private static boolean find(Node node, double x, double y, List<Node> path) {
+        path.add(node);
+        if (!node.clips(x, y)) {
+            // Later children are drawn over earlier ones, so they are asked first
+            List<Node> children = node.children();
+            for (int i = children.size() - 1; i >= 0; i--) {
+                if (find(children.get(i), x, y, path))
+                    return true;
+            }
+        }
+        if (node.contains(x, y))
+            return true;
+        path.remove(path.size() - 1);
+        return false;
+    }
+
+    @Override
+    public void render(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
+        layout();
+        List<Node> path = path(mouseX, mouseY);
+        hover(root, path);
+        layout(); // a hover handler may have changed the tree
+        root.render(gg, mouseX, mouseY, partialTick);
+        for (int i = path.size() - 1; i >= 0; i--) {
+            Node node = path.get(i);
+            // A widget's own tooltip was queued while it drew
+            if (node instanceof Widget<?> w && w.widget().getTooltip() != null)
+                break;
+            if (node.tooltip() != null) {
+                screen.setTooltipForNextRenderPass(Tooltip.splitTooltip(Minecraft.getInstance(), node.tooltip()));
+                break;
+            }
+        }
+    }
+
+    private static void hover(Node node, List<Node> path) {
+        node.setHovered(path.contains(node));
+        node.children().forEach(c -> hover(c, path));
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        layout();
+        List<Node> path = path(mouseX, mouseY);
+        for (Node node : path) {
+            if (node instanceof Scroll scroll && scroll.pressBar(mouseX, mouseY, button)) {
+                pressed = scroll;
+                setDragging(true);
+                return true;
+            }
+        }
+        for (int i = path.size() - 1; i >= 0; i--) {
+            Node node = path.get(i);
+            if (node instanceof Widget<?> w && w.widget().mouseClicked(mouseX, mouseY, button)) {
+                setFocused(w.widget());
+                if (button == 0)
+                    setDragging(true);
+                return true;
+            }
+            if (node.mouseClicked(mouseX, mouseY, button)) {
+                pressed = node;
+                setDragging(true);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (pressed != null) {
+            pressed.mouseDragged(mouseX, mouseY, button);
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (pressed != null) {
+            pressed.mouseReleased(mouseX, mouseY, button);
+            pressed = null;
+            setDragging(false);
+            return true;
+        }
+        setDragging(false);
+        GuiEventListener focused = getFocused();
+        return focused != null && focused.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        layout();
+        List<Node> path = path(mouseX, mouseY);
+        for (int i = path.size() - 1; i >= 0; i--) {
+            Node node = path.get(i);
+            if (node instanceof Widget<?> w && w.widget().mouseScrolled(mouseX, mouseY, scrollX, scrollY))
+                return true;
+            if (node.mouseScrolled(mouseX, mouseY, scrollX, scrollY))
+                return true;
+        }
+        return false;
+    }
+
+    /** Tabbing onto a widget that is scrolled out of sight brings it into view. */
+    @Override
+    public void setFocused(@Nullable GuiEventListener focused) {
+        super.setFocused(focused);
+        if (focused != null && Minecraft.getInstance().getLastInputType().isKeyboard())
+            reveal(root, focused);
+    }
+
+    private static @Nullable Node reveal(Node node, GuiEventListener target) {
+        if (node instanceof Widget<?> w && w.widget() == target)
+            return node;
+        for (Node child : node.children()) {
+            Node found = reveal(child, target);
+            if (found != null) {
+                if (node instanceof Scroll scroll)
+                    scroll.reveal(found.y(), found.height());
+                return found;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public NarrationPriority narrationPriority() {
+        return NarrationPriority.NONE;
+    }
+
+    @Override
+    public void updateNarration(NarrationElementOutput output) {
+        if (getFocused() instanceof NarratableEntry entry)
+            entry.updateNarration(output);
+    }
+}

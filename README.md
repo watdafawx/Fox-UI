@@ -82,3 +82,16 @@ AE2 theme checks run through Fox’s Tweaks with `build.bat runKitAe2Shot` on ri
 
 The toolbar uses `scripts/icons/kit_controls.svg`. Export it at 480 by 48 pixels to
 `src/main/resources/assets/fox_ui/textures/gui/kit_controls.png`. Keep the original monochrome sheet for the other icons.
+
+## Layouts
+
+Since 1.5.0, `io.github.watdafawx.foxui.layout` lays out a screen: add `new LayoutView(this, root)` with
+`addRenderableWidget` on an ordinary `Screen`.
+
+- `Box.row` / `Box.column` / `Box.wrap`, with `gap`, `padding`, `align` and child `margins`.
+- `Size.fixed`, `Size.fill(percent)`, `Size.content()` and `Size.expand(weight)` per axis.
+- `Scroll` over one child. It keeps its position when the child is refilled.
+- `Text` wraps and takes its colour from a supplier; `Widget` hosts any vanilla or kit widget.
+- Subclass `Node`, or use `surface`, `onClick`, `onHover` and `tooltip`, for hand-drawn elements.
+
+Override `Screen.renderBackground` to do nothing when the root surface draws the backdrop.

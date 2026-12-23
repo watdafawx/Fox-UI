@@ -101,6 +101,9 @@ tasks.register('checkApiCompatibility', me.champeau.gradle.japicmp.JapicmpTask) 
     onlyModified = true
     failOnModification = false
     failOnSourceIncompatibility = true
+    // Fires on new classes that extend a Minecraft container, which cannot break anyone. An interface of ours gaining
+    // an abstract method is still reported as METHOD_ADDED_TO_INTERFACE.
+    compatibilityChangeExcludes = ['METHOD_ABSTRACT_ADDED_IN_IMPLEMENTED_INTERFACE']
     txtOutputFile = layout.buildDirectory.file('reports/japicmp/api.txt')
 }
 tasks.named('check') { dependsOn 'checkApiCompatibility', 'compileGalleryJava' }
