@@ -64,11 +64,11 @@ public class KitCheckbox extends AbstractButton {
         if (t.skin == GuiKitTheme.Skin.AE2_TEXTURES) {
             gg.blit(KitSprites.CHECKBOX, x, y, SIZE, SIZE, hot ? 42 : 28, checked ? 14 : 0, SIZE, SIZE, 64, 64);
         } else {
-            t.drawTickBox(gg, x, y, checked, hot);
+            t.drawTickBox(gg, x, y, checked, hot, active);
         }
-        if (!active)
+        // Washed out towards the panel; on glass, where a veil would show round the shape, it is drawn fainter instead.
+        if (!active && !t.glass)
             gg.fill(x, y, x + SIZE, y + SIZE, (0x80 << 24) | (t.panelBg & 0xFFFFFF));
-
     }
 
     @Override

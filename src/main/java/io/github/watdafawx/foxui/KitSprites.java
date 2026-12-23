@@ -216,10 +216,7 @@ public final class KitSprites {
             gg.blit(STATES, x, y, 18, 18, 192, 192, 18, 18, 256, 256);
             return;
         }
-        // AE2's SLOT_BACKGROUND: a 16x16 face with a 1 px shade along its top, no frame of its own.
-        gg.fill(x + 1, y + 1, x + 17, y + 17, theme.glass ? theme.wellFill : theme.slotBg);
-        if (!theme.glass)
-            gg.fill(x + 1, y + 1, x + 17, y + 2, theme.slotShade);
+        theme.drawSlot(gg, x, y);
     }
 
     /**
@@ -232,18 +229,6 @@ public final class KitSprites {
             gg.blitSprite(BUTTON_RAIL, x, y, w, h);
             return;
         }
-        // Framed on top, left and bottom; the right edge is left open to meet the panel.
-        // Strips, not one fill under another: a translucent (glass) edge must not darken the fill behind it.
-        gg.fill(x, y, x + w, y + 1, theme.edge);
-        gg.fill(x, y + h - 1, x + w, y + h, theme.edge);
-        gg.fill(x, y + 1, x + 1, y + h - 1, theme.edge);
-        gg.fill(x + 1, y + 1, x + w, y + h - 1, theme.panelFill);
-        if (theme.glass)
-            return;
-        gg.fill(x + 1, y + 1, x + w, y + 2, theme.dividerLight);
-        gg.fill(x + 1, y + 1, x + 2, y + h - 1, theme.dividerLight);
-        // AE2's rail: the lit rim runs along the bottom too, above a 2 px shade band.
-        gg.fill(x + 1, y + h - 4, x + w, y + h - 3, theme.dividerLight);
-        gg.fill(x + 1, y + h - 3, x + w, y + h - 1, theme.dividerDark);
+        theme.drawButtonRail(gg, x, y, w, h);
     }
 }

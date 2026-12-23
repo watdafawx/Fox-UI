@@ -1,7 +1,5 @@
 package io.github.watdafawx.foxui;
 
-import org.jetbrains.annotations.Nullable;
-
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -13,59 +11,57 @@ import io.github.watdafawx.foxui.ThemePalettes.Glass;
 import io.github.watdafawx.foxui.ThemePalettes.Key;
 import io.github.watdafawx.foxui.ThemePalettes.Palette;
 
-import static io.github.watdafawx.foxui.ContrastMath.over;
+import static io.github.watdafawx.foxui.ContrastMath.alpha;
 import static io.github.watdafawx.foxui.GuiShapes.drawClippedText;
 import static io.github.watdafawx.foxui.GuiShapes.frame;
-import static io.github.watdafawx.foxui.GuiShapes.keycap;
 import static io.github.watdafawx.foxui.GuiShapes.nineSlice;
 import static io.github.watdafawx.foxui.GuiShapes.nineSliceStrip;
 import static io.github.watdafawx.foxui.GuiShapes.pane;
 
-/** Draws a theme's surfaces and controls. Each method backs the {@link GuiKitTheme} method of the same name, which documents it. */
+/**
+ * Draws a theme's surfaces and controls. Each method backs the {@link GuiKitTheme} method of the same name, which documents it.
+ *
+ * <p>Glass and solid themes share this geometry: {@code pal} is the palette as drawn, translucent on glass. So parts never overlap,
+ * except where an opaque one covers what is under it.
+ */
 final class ThemePainter {
     private final Skin skin;
     private final ThemeColors c;
     private final Palette pal;
-    private final @Nullable Glass glass;
+    private final boolean glass;
 
     ThemePainter(Skin skin, ThemeColors colors) {
         this.skin = skin;
         this.c = colors;
-        this.pal = colors.palette;
+        this.pal = colors.surfaces;
         this.glass = colors.glass;
     }
 
     void drawPanel(GuiGraphics gg, int x, int y, int w, int h) {
-        if (glass != null) {
-            pane(gg, x, y, w, h, glass.panel(), glass.panelEdge());
-            return;
-        }
         if (skin == Skin.AE2_TEXTURES)
             nineSlice(gg, GuiKitTheme.AE2_PANEL, x, y, w, h, 256, 4);
         else
             // AE2's background.png: outline, lit rim on all four sides, flat panel, 2 px shade band along the bottom.
-            keycap(gg, x, y, w, h, 2, pal.outline(), pal.panelHi(), pal.panel(), pal.panelShade());
+            keycap(gg, x, y, w, h, 2, new Key(c.panelOutline, pal.panelHi(), pal.panel(), pal.panelShade()));
     }
 
     void drawPopover(GuiGraphics gg, int x, int y, int w, int h) {
-        if (glass != null)
-            pane(gg, x, y, w, h, c.popoverFill, glass.panelEdge());
-        else
+        if (!glass) {
             drawPanel(gg, x, y, w, h);
+            return;
+        }
+        Palette p = c.palette;
+        keycap(gg, x, y, w, h, 2,
+                new Key(c.popoverOutline, alpha(p.panelHi(), Glass.POPOVER), c.popoverFill, alpha(p.panelShade(), Glass.POPOVER)));
     }
 
     void drawOverlayBox(GuiGraphics gg, int x, int y, int w, int h) {
-        if (glass != null) {
-            pane(gg, x, y, w, h, glass.overlay(), glass.panelEdge());
-            return;
-        }
-        gg.fill(x, y, x + w, y + h, c.overlayBg);
-        gg.renderOutline(x, y, w, h, c.overlayOuter);
-        gg.renderOutline(x + 1, y + 1, w - 2, h - 2, c.overlayInner);
+        frame(gg, x, y, w, h, c.overlayOuter);
+        pane(gg, x + 1, y + 1, w - 2, h - 2, c.overlayFill, c.overlayInner);
     }
 
     void drawButtonBg(GuiGraphics gg, int x, int y, int w, int h, boolean active, boolean hovered, boolean selected) {
-        if (glass == null && skin == Skin.AE2_TEXTURES) {
+        if (skin == Skin.AE2_TEXTURES) {
             if (!active)
                 gg.blitSprite(GuiKitTheme.AE2_BUTTON_SPRITES.disabled(), x, y - 2, w, h + 2);
             else if (hovered)
@@ -81,144 +77,115 @@ final class ThemePainter {
     }
 
     void drawKey(GuiGraphics gg, int x, int y, int w, int h, KeyState state) {
-        if (glass != null) {
-            pane(gg, x, y, w, h, glassFace(state), switch (state) {
-                case REST -> glass.btnEdge();
-                case HOVER -> glass.hoverEdge();
-                case SELECTED -> glass.accent();
-                case DISABLED -> glass.wellEdge();
-            });
-            return;
-        }
-        Key k = switch (state) {
-            case REST -> pal.rest();
-            case HOVER, SELECTED -> pal.hover();
-            case DISABLED -> pal.disabled();
+        key(gg, x, y, w, h, state, state == KeyState.SELECTED ? c.selected : keyOf(pal, state));
+    }
+
+    private static Key keyOf(Palette p, KeyState state) {
+        return switch (state) {
+            case REST -> p.rest();
+            case HOVER, SELECTED -> p.hover();
+            case DISABLED -> p.disabled();
         };
-        int outline = k.outline(), rim = k.rim(), face = k.face(), side = k.side();
+    }
+
+    private static void key(GuiGraphics gg, int x, int y, int w, int h, KeyState state, Key k) {
         switch (state) {
-            case REST -> keycap(gg, x, y, w, h, 3, outline, rim, face, side);
-            case HOVER -> keycap(gg, x, y + 1, w, h - 1, 2, outline, rim, face, side);
-            case SELECTED -> keycap(gg, x, y, w, h, 2, outline, rim, face, side);
-            case DISABLED -> keycap(gg, x, y, w, h, 1, outline, rim, face, side);
+            case REST -> keycap(gg, x, y, w, h, 3, k);
+            case HOVER -> keycap(gg, x, y + 1, w, h - 1, 2, k);
+            case SELECTED -> keycap(gg, x, y, w, h, 2, k);
+            case DISABLED -> keycap(gg, x, y, w, h, 1, k);
         }
     }
 
-    private int glassFace(KeyState state) {
-        return switch (state) {
-            case REST -> glass.btn();
-            case HOVER -> glass.btnHover();
-            case SELECTED -> glass.select();
-            case DISABLED -> glass.btnDisabled();
-        };
+    private static void keycap(GuiGraphics gg, int x, int y, int w, int h, int sideH, Key k) {
+        GuiShapes.keycap(gg, x, y, w, h, sideH, k.outline(), k.rim(), k.face(), k.side());
+    }
+
+    /**
+     * One key of a connected strip, sharing its 1 px outline with its neighbours: that outline is opaque, on glass too, so drawing it
+     * from both sides stays even. {@code picked} keeps the washed-out selection face on a disabled strip.
+     */
+    private void drawStripKey(GuiGraphics gg, int x, int w, int y, int h, KeyState state, boolean picked) {
+        if (state == KeyState.DISABLED && picked) {
+            keycap(gg, x, y, w, h, 2, c.segOffKey);
+            return;
+        }
+        if (state == KeyState.HOVER)
+            gg.fill(x, y, x + w, y + 1, pal.outline());
+        drawKey(gg, x, y, w, h, state);
     }
 
     void drawGlassStrip(GuiGraphics gg, int y, int h, int[] bounds, int selected, int hovered, boolean active) {
-        int n = bounds.length - 1;
-        int right = bounds[n];
-        boolean picked = selected >= 0 && selected < n;
-        // The accent frame takes the place of the strip's own lines, so a translucent line never shows under it.
-        int sx0 = picked ? bounds[selected] - 1 : right + 1;
-        int sx1 = picked ? (selected == n - 1 ? right + 1 : bounds[selected + 1]) : right + 1;
-        for (int i = 0; i < n; i++) {
+        for (int i = 0; i < bounds.length - 1; i++) {
             KeyState state = !active ? KeyState.DISABLED : i == selected ? KeyState.SELECTED : i == hovered ? KeyState.HOVER : KeyState.REST;
-            int x1 = i == n - 1 ? right : bounds[i + 1] - 1;
-            gg.fill(bounds[i], y + 1, x1, y + h - 1, !active && i == selected ? c.segOffFill : glassFace(state));
-            if (i < n - 1 && x1 != sx0 && x1 != sx1 - 1)
-                gg.fill(x1, y + 1, x1 + 1, y + h - 1, glass.btnEdge());
+            // Off glass a key also runs under its right neighbour's rim, which covers it; a see-through rim would not.
+            int under = glass && i < bounds.length - 2 ? 1 : 2;
+            drawStripKey(gg, bounds[i] - 1, bounds[i + 1] - bounds[i] + under, y, h, state, i == selected);
         }
-        int x0 = bounds[0] - 1, edge = glass.btnEdge();
-        for (int ly : new int[]{y, y + h - 1}) {
-            if (sx0 > x0)
-                gg.fill(x0, ly, sx0, ly + 1, edge);
-            if (sx1 < right + 1)
-                gg.fill(sx1, ly, right + 1, ly + 1, edge);
-        }
-        if (sx0 > x0)
-            gg.fill(x0, y + 1, x0 + 1, y + h - 1, edge);
-        if (!picked || sx1 < right + 1)
-            gg.fill(right, y + 1, right + 1, y + h - 1, edge);
-        if (picked)
-            frame(gg, sx0, y, sx1 - sx0, h, active ? glass.accent() : c.segOffEdge);
-    }
-
-    /** The picked key of a disabled strip off glass: the selected key, washed out towards the panel. */
-    void drawMutedSelectedKey(GuiGraphics gg, int x, int y, int w, int h) {
-        Key k = pal.hover();
-        int veil = c.segOffBg;
-        keycap(gg, x, y, w, h, 2, c.segOffEdge, over(0x80FFFFFF & k.rim(), veil), veil, over(0x80FFFFFF & k.side(), veil));
     }
 
     void drawHandle(GuiGraphics gg, int x, int y, int w, int h, boolean active, boolean hot, boolean selected) {
-        if (glass != null)
-            pane(gg, x, y, w, h, active ? glass.knob() : c.scrollThumb,
-                    active && (hot || selected) ? glass.accent() : glass.btnEdge());
-        else
+        if (!glass) {
             drawButtonBg(gg, x, y, w, h, active, hot, selected);
-    }
-
-    void drawSwitch(GuiGraphics gg, int x, int y, boolean on, boolean hot) {
-        Glass g = glass;
-        if (g != null) {
-            // Flat: a track of the same size with a solid square knob inside it.
-            pane(gg, x, y, 22, 12, on ? g.select() : g.field(), on ? g.accent() : hot ? g.hoverEdge() : g.fieldEdge());
-            int kx = on ? x + 12 : x + 2;
-            gg.fill(kx, y + 2, kx + 8, y + 10, on ? 0xFFFFFFFF : g.knob());
             return;
         }
-        int outline = pal.outline();
+        KeyState state = !active ? KeyState.DISABLED : hot ? KeyState.HOVER : selected ? KeyState.SELECTED : KeyState.REST;
+        key(gg, x, y, w, h, state, keyOf(c.palette, state));
+    }
+
+    /** A colour of a small control: at half strength when it is disabled on glass (off glass its widget lays a veil over it). */
+    private int part(int color, boolean active) {
+        return !glass || active ? color : alpha(color, (color >>> 24) / 2);
+    }
+
+    private Key part(Key k, int rim, boolean active) {
+        return new Key(part(k.outline(), active), part(rim, active), part(k.face(), active), part(k.side(), active));
+    }
+
+    void drawSwitch(GuiGraphics gg, int x, int y, boolean on, boolean hot, boolean active) {
+        Key lit = c.selected, low = pal.disabled(), k = pal.rest();
+        int outline = part(glass ? alpha(pal.outline(), Glass.KEY) : pal.outline(), active);
+        int face = part(on ? lit.face() : low.face(), active);
+        // Track: 1 px lower than the knob and outlined on its three free sides. It ends where the 12 px knob begins.
         int knobX = on ? x + 10 : x;
-        int trackX0 = on ? x : x + 11, trackX1 = on ? x + 11 : x + 22;
-        // Track: 1 px lower than the knob, outlined on its three free sides, then its face.
-        gg.fill(trackX0, y + 1, trackX1, y + 2, outline);
-        gg.fill(trackX0, y + 11, trackX1, y + 12, outline);
+        int x0 = on ? x : x + 12, x1 = on ? x + 10 : x + 22;
+        gg.fill(x0, y + 1, x1, y + 2, outline);
+        gg.fill(x0, y + 11, x1, y + 12, outline);
         gg.fill(on ? x : x + 21, y + 2, on ? x + 1 : x + 22, y + 11, outline);
-        gg.fill(on ? x + 1 : x + 12, y + 2, on ? x + 10 : x + 21, y + 11, on ? pal.hover().face() : pal.disabled().face());
+        gg.fill(on ? x + 1 : x + 12, y + 2, on ? x + 10 : x + 21, y + 11, face);
         if (on) {
-            gg.fill(x + 5, y + 4, x + 6, y + 9, pal.hover().rim());
+            gg.fill(x + 5, y + 4, x + 6, y + 9, part(c.palette.hover().rim(), active));
         } else {
-            int ring = pal.disabled().rim();
+            int ring = part(c.palette.disabled().rim(), active);
             gg.fill(x + 15, y + 4, x + 18, y + 5, ring);
             gg.fill(x + 15, y + 8, x + 18, y + 9, ring);
             gg.fill(x + 14, y + 5, x + 15, y + 8, ring);
             gg.fill(x + 18, y + 5, x + 19, y + 8, ring);
         }
-        Key k = pal.rest();
-        keycap(gg, knobX, y, 12, 12, 2, outline, hot ? pal.hover().rim() : k.rim(), k.face(), k.side());
+        keycap(gg, knobX, y, 12, 12, 2, part(k, hot ? c.palette.hover().rim() : k.rim(), active));
     }
 
-    void drawTickBox(GuiGraphics gg, int x, int y, boolean checked, boolean hot) {
-        Glass g = glass;
-        if (g != null) {
-            pane(gg, x + 1, y + 1, 12, 12, checked ? g.select() : g.field(), checked ? g.accent() : hot ? g.hoverEdge() : g.fieldEdge());
-            if (checked)
-                gg.fill(x + 5, y + 5, x + 9, y + 9, 0xFFFFFFFF);
-            return;
-        }
-        int outline = pal.outline();
+    void drawTickBox(GuiGraphics gg, int x, int y, boolean checked, boolean hot, boolean active) {
         if (!checked) {
             Key k = pal.rest();
-            keycap(gg, x + 1, y + 1, 12, 12, 2, outline, hot ? pal.hover().rim() : k.rim(), k.face(), k.side());
+            keycap(gg, x + 1, y + 1, 12, 12, 2, part(k, hot ? c.palette.hover().rim() : k.rim(), active));
             return;
         }
-        Key k = pal.hover();
-        keycap(gg, x + 1, y + 2, 12, 11, 1, outline, k.rim(), k.face(), k.side());
-        gg.fill(x + 5, y + 5, x + 9, y + 6, c.btnHoverText);
-        gg.fill(x + 5, y + 6, x + 9, y + 9, k.rim());
+        Key k = c.selected;
+        keycap(gg, x + 1, y + 2, 12, 11, 1, part(k, k.rim(), active));
+        gg.fill(x + 5, y + 5, x + 9, y + 6, part(c.btnHoverText, active));
+        gg.fill(x + 5, y + 6, x + 9, y + 9, part(c.palette.hover().rim(), active));
     }
 
     void drawFieldBg(GuiGraphics gg, int x, int y, int w, int h, boolean editable, boolean focused) {
-        if (glass != null) {
-            pane(gg, x, y, w, h, editable ? glass.field() : glass.fieldDisabled(), glass.fieldEdge());
-            return;
-        }
         if (skin == Skin.AE2_TEXTURES) {
             nineSliceStrip(gg, GuiKitTheme.AE2_TEXT_FIELD, x, y, w, h, 0, editable ? 0 : 12, 128, 12, 128, 128);
             return;
         }
         frame(gg, x, y, w, h, pal.fieldFrame());
-        gg.fill(x + 1, y + 1, x + w - 1, y + h - 1, editable ? pal.field() : pal.fieldDis());
-        gg.fill(x + 1, y + 1, x + w - 1, y + Math.min(3, h - 1), editable ? pal.fieldShade() : pal.fieldDisShade());
+        int shadeEnd = y + Math.min(3, h - 1);
+        gg.fill(x + 1, y + 1, x + w - 1, shadeEnd, editable ? pal.fieldShade() : pal.fieldDisShade());
+        gg.fill(x + 1, shadeEnd, x + w - 1, y + h - 1, editable ? pal.field() : pal.fieldDis());
     }
 
     void drawDivider(GuiGraphics gg, int x, int y, int w) {
@@ -233,19 +200,33 @@ final class ThemePainter {
 
     void drawInsetFrame(GuiGraphics gg, int x, int y, int w, int h, int innerBg) {
         frame(gg, x - 1, y - 1, w + 2, h + 2, c.insetRim);
-        if (glass != null) {
-            gg.fill(x, y, x + w, y + h, c.fillFor(innerBg));
-            return;
-        }
-        int shade = over(c.dark ? 0x38000000 : 0x24000000, 0xFF000000 | innerBg);
-        if (innerBg == pal.slot()) {
-            shade = pal.slotShade();
-        } else if (innerBg == pal.field()) {
-            shade = pal.fieldShade();
-        }
-        gg.fill(x, y, x + w, y + h, innerBg);
-        if (h >= 3)
-            gg.fill(x, y, x + w, y + 1, shade);
+        int fill = c.fillFor(innerBg);
+        int top = h >= 3 ? y + 1 : y;
+        if (top > y)
+            gg.fill(x, y, x + w, top, c.shadeFor(innerBg, fill));
+        gg.fill(x, top, x + w, y + h, fill);
+    }
+
+    /** AE2's SLOT_BACKGROUND: a 16x16 face with a 1 px shade along its top. Glass adds a faint rim, or the cells would run together. */
+    void drawSlot(GuiGraphics gg, int x, int y) {
+        if (glass)
+            frame(gg, x, y, 18, 18, c.slotRim);
+        gg.fill(x + 1, y + 1, x + 17, y + 2, pal.slotShade());
+        gg.fill(x + 1, y + 2, x + 17, y + 17, pal.slot());
+    }
+
+    /** The strip behind a column of icon buttons: a panel framed on top, left and bottom, its right edge open to meet the panel. */
+    void drawButtonRail(GuiGraphics gg, int x, int y, int w, int h) {
+        int outline = c.panelOutline, rim = pal.panelHi();
+        gg.fill(x, y, x + w, y + 1, outline);
+        gg.fill(x, y + h - 1, x + w, y + h, outline);
+        gg.fill(x, y + 1, x + 1, y + h - 1, outline);
+        gg.fill(x + 1, y + 1, x + w, y + 2, rim);
+        gg.fill(x + 1, y + 2, x + 2, y + h - 4, rim);
+        gg.fill(x + 2, y + 2, x + w, y + h - 4, pal.panel());
+        // AE2's rail: the lit rim runs along the bottom too, above a 2 px shade band.
+        gg.fill(x + 1, y + h - 4, x + w, y + h - 3, rim);
+        gg.fill(x + 1, y + h - 3, x + w, y + h - 1, pal.panelShade());
     }
 
     void drawRailGutter(GuiGraphics gg, int x, int y, int w, int h) {
@@ -266,17 +247,22 @@ final class ThemePainter {
     }
 
     void drawRow(GuiGraphics gg, int x, int y, int w, int h, boolean hovered, boolean selected) {
-        gg.fill(x, y, x + w, y + h, selected ? c.rowSelFill : hovered ? c.rowHoverFill : c.rowFill);
         if (selected)
-            gg.renderOutline(x, y, w, h, c.rowSelBorder);
+            pane(gg, x, y, w, h, c.rowSelFill, c.rowSelRim);
+        else
+            gg.fill(x, y, x + w, y + h, hovered ? c.rowHoverFill : c.rowFill);
     }
 
     void drawPill(GuiGraphics gg, Font font, int x, int y, int w, int h, Component label, PillColors colors) {
-        gg.fill(x, y, x + w, y + h, colors.border());
-        gg.fill(x + 1, y + 1, x + w - 1, y + h - 1, colors.bg());
+        pane(gg, x, y, w, h, colors.bg(), colors.border());
         int lw = font.width(label);
         int ty = y + (h - 7) / 2;
         drawClippedText(gg, font, label, x + Math.max(2, (w - lw) / 2), x + w - 2, ty, colors.text(), false);
+    }
+
+    /** The face of an ON / OFF pill on a button: the same colours as the {@code pill*Bg} fields, see-through on glass. */
+    void drawStatePill(GuiGraphics gg, int x, int y, int w, int h, boolean on, boolean active) {
+        pane(gg, x, y, w, h, c.statePillFill(on, active), c.pillOnBorder);
     }
 
     void drawScrollbar(GuiGraphics gg, int x, int y, int w, int h, int scroll, int maxScroll, int visible, int total) {
@@ -289,14 +275,9 @@ final class ThemePainter {
     }
 
     void drawScroller(GuiGraphics gg, int x, int y, int w, int h, boolean live) {
-        if (glass != null) {
-            gg.fill(x + 1, y, x + w - 1, y + h, live ? glass.thumb() : glass.btnDisabled());
-            return;
-        }
-        Key k = live ? pal.rest() : pal.disabled();
         if (live)
-            keycap(gg, x, y, w, h, 2, k.outline(), k.rim(), k.face(), k.side());
+            keycap(gg, x, y, w, h, 2, pal.rest());
         else
-            keycap(gg, x, y, w, h - 1, 1, k.outline(), k.rim(), k.face(), k.side());
+            keycap(gg, x, y, w, h - 1, 1, pal.disabled());
     }
 }

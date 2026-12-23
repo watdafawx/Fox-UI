@@ -52,11 +52,16 @@ public class KitValueButton extends KitButton {
                 ? GuiKitTheme.PILL_DIS_NEUTRAL
                 : pillColorsSupplier.get();
 
-        gg.fill(pillX, pillY, pillX + pillW, pillY + pillH, colors.border());
-        gg.fill(pillX + 1, pillY + 1, pillX + pillW - 1, pillY + pillH - 1, colors.bg());
+        boolean themed = theme.glass && !active; // a solid dark chip would stand out on a see-through disabled key
+        if (themed) {
+            theme.drawStatePill(gg, pillX, pillY, pillW, pillH, false, false);
+        } else {
+            gg.fill(pillX, pillY, pillX + pillW, pillY + pillH, colors.border());
+            gg.fill(pillX + 1, pillY + 1, pillX + pillW - 1, pillY + pillH - 1, colors.bg());
+        }
         int vw = font.width(val);
         GuiKitTheme.drawClippedText(gg, font, val,
                 pillX + Math.max(4, (pillW - vw) / 2), pillX + pillW - 4,
-                pillY + (pillH - 7) / 2, colors.text(), false);
+                pillY + (pillH - 7) / 2, themed ? theme.pillDisOffText : colors.text(), false);
     }
 }

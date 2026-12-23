@@ -55,19 +55,16 @@ public class KitToggleButton extends KitButton {
 
         // A setting that should be on reads in AE2's error colour while it is off (AE2 flags problems in text, never with a frame).
         if (active && warnWhenOff && !on && !isHot(this))
-            color = GuiKitTheme.ensureContrast(theme.error, theme.btnBg, 4.5);
+            color = theme.buttonError();
         int labelX = getX() + 6;
         int labelY = getY() + (height - 7) / 2 + yOff;
         GuiKitTheme.drawClippedText(gg, font, shortLabel, labelX, pillX - 4, labelY, color, false);
 
-        int pillBg = !active ? theme.pillDisBg : (on ? theme.pillOnBg : theme.pillOffBg);
-        int pillBorder = !active ? theme.pillDisBorder : (on ? theme.pillOnBorder : theme.pillOffBorder);
         int pillText = !active
                 ? (on ? theme.pillDisOnText : theme.pillDisOffText)
                 : (on ? theme.pillOnText : theme.pillOffText);
 
-        gg.fill(pillX, pillY, pillX + pillW, pillY + pillH, pillBorder);
-        gg.fill(pillX + 1, pillY + 1, pillX + pillW - 1, pillY + pillH - 1, pillBg);
+        theme.drawStatePill(gg, pillX, pillY, pillW, pillH, on, active);
         int sw = font.width(stateWord);
         gg.drawString(font, stateWord, pillX + (pillW - sw) / 2, pillY + (pillH - 7) / 2, pillText, false);
     }

@@ -65,8 +65,9 @@ public class KitSwitch extends AbstractButton {
         if (t.skin == GuiKitTheme.Skin.AE2_TEXTURES)
             gg.blit(KitSprites.CHECKBOX, x, y, W, H, hot ? 22 : 0, on ? 40 : 28, W, H, 64, 64);
         else
-            t.drawSwitch(gg, x, y, on, hot);
-        if (!active)
+            t.drawSwitch(gg, x, y, on, hot, active);
+        // Washed out towards the panel; on glass, where a veil would show round the shape, it is drawn fainter instead.
+        if (!active && !t.glass)
             gg.fill(x, y, x + W, y + H, (0x80 << 24) | (t.panelBg & 0xFFFFFF));
     }
 

@@ -143,13 +143,13 @@ public final class KitTrackSlider extends AbstractWidget {
         int x0 = trackX0();
         int x1 = trackX1();
         int trackY = y + height / 2 - 2;
-        t.drawInsetFrame(gg, x0 - HANDLE_W / 2, trackY, x1 - x0 + HANDLE_W, 4, t.fieldDisabledBg);
+        t.drawInsetFrame(gg, x0 - HANDLE_W / 2, trackY, x1 - x0 + HANDLE_W, 4, t.glass ? t.wellBg : t.fieldDisabledBg);
 
         float frac = (float) (current - min) / Math.max(1, max - min);
         int hx = x0 + Math.round((x1 - x0) * frac);
         if (active && hx > x0)
             // Filled up to the handle in AE2's selection blue (the colour of an ON switch's track).
-            gg.fill(x0 - HANDLE_W / 2, t.glass ? trackY : trackY + 1, hx, trackY + 4, t.rowSelFill);
+            gg.fill(x0 - HANDLE_W / 2, trackY + 1, hx, trackY + 4, 0xFF000000 | t.rowSelFill);
 
         boolean hot = active && (isHovered() || dragging);
         // Keyboard focus lights the handle like a hovered button (vanilla's hover-or-focus rule), not with a frame.

@@ -33,11 +33,16 @@ public final class Gallery implements ClientModInitializer {
 
     private void tick(Minecraft mc) {
         KitScale.onTick();
+        GalleryShots.tick(mc);
         if (opened || !Boolean.getBoolean("fox_ui.gallery") || mc.getOverlay() != null
                 || !(mc.screen instanceof TitleScreen || mc.screen instanceof AccessibilityOnboardingScreen))
             return;
 
         opened = true;
+        if (Boolean.getBoolean("fox_ui.gallery.shots")) {
+            GalleryShots.start(mc);
+            return;
+        }
         mc.options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.0);
         mc.options.pauseOnLostFocus = false;
         GalleryScreen screen = new GalleryScreen();
