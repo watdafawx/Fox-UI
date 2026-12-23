@@ -20,6 +20,16 @@ public class KitIconButton extends KitButton {
         setTooltip(Tooltip.create(tooltip));
     }
 
+    /** A square button with a pixel mask of your own, for a picture the kit has no icon for. */
+    public static KitIconButton ofMask(Supplier<GuiKitTheme> themeSupplier, String[] mask, int size, Component tooltip, Runnable action) {
+        return new KitIconButton(themeSupplier, 0, 0, size, KitSprites.Icon.HELP, tooltip, b -> action.run()) {
+            @Override
+            protected void renderLabel(GuiGraphics gg, int color, int yOff) {
+                KitSprites.drawMask(gg, mask, getX() + (width - mask[0].length()) / 2, getY() + (height - mask.length) / 2 + yOff, color);
+            }
+        };
+    }
+
     @Override
     protected void renderLabel(GuiGraphics gg, int color, int yOff) {
         KitSprites.drawIcon(gg, theme(), icon, getX() + (width - 16) / 2, getY() + (height - 16) / 2 + yOff, color);

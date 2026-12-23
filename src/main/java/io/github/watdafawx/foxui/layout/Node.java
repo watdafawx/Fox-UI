@@ -5,6 +5,7 @@ import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -33,6 +34,7 @@ public class Node {
     private @Nullable Click click;
     private @Nullable Wheel wheel;
     private int tooltipWidth = 170;
+    private @Nullable List<ClientTooltipComponent> help;
     private @Nullable String id;
     private @Nullable Runnable onEnter;
     private @Nullable Runnable onLeave;
@@ -97,6 +99,16 @@ public class Node {
 
     int tooltipWidth() {
         return tooltipWidth;
+    }
+
+    /** Hover help made of text and pictures, shown instead of a {@link #tooltip}. */
+    public Node help(@Nullable List<ClientTooltipComponent> lines) {
+        this.help = lines;
+        return this;
+    }
+
+    public @Nullable List<ClientTooltipComponent> help() {
+        return help;
     }
 
     public Node onScroll(Wheel wheel) {
@@ -213,8 +225,12 @@ public class Node {
         if (surface != null)
             surface.draw(gg, x, y, w, h);
         draw(gg, mouseX, mouseY, partialTick);
-        for (Node child : children())
+        for (Node child : children()) {
+            // Rows scrolled out of sight are not drawn: a long list costs what is on screen
+            if (child.h > 0 && (child.y + child.h <= Scroll.viewTop || child.y >= Scroll.viewBottom))
+                continue;
             child.render(gg, mouseX, mouseY, partialTick);
+        }
     }
 
     protected void draw(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {

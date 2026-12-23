@@ -31,6 +31,8 @@ public class KitEditBox extends EditBox {
     private int trackedHighlightPos;
     @Nullable
     private Component placeholder;
+    private boolean invalid;
+    private boolean clearOnRightClick;
 
     public KitEditBox(Supplier<GuiKitTheme> themeSupplier, Font font, int x, int y, int w, int h) {
         this(themeSupplier, font, x, y, w, h, Component.empty());
@@ -53,6 +55,30 @@ public class KitEditBox extends EditBox {
     public KitEditBox setPlaceholder(@Nullable Component placeholder) {
         this.placeholder = placeholder;
         return this;
+    }
+
+    /** A red frame while what is typed is wrong. */
+    public void setInvalid(boolean invalid) {
+        this.invalid = invalid;
+    }
+
+    public boolean isInvalid() {
+        return invalid;
+    }
+
+    /** A right click empties the field. */
+    public KitEditBox clearOnRightClick() {
+        this.clearOnRightClick = true;
+        return this;
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (clearOnRightClick && button == 1 && isMouseOver(mouseX, mouseY)) {
+            setValue("");
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     public void applyTheme(GuiKitTheme t) {
@@ -91,6 +117,8 @@ public class KitEditBox extends EditBox {
     public void renderWidget(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
         applyTheme(themeSupplier.get());
         paint(this, gg, fontRef, themeSupplier.get(), editableFlag && this.active, placeholder, focusStartMs);
+        if (invalid)
+            gg.renderOutline(getX(), getY(), getWidth(), getHeight(), themeSupplier.get().error);
     }
 
     /** Draws any {@link EditBox} as a kit field, so the owo text boxes match the plain ones. */

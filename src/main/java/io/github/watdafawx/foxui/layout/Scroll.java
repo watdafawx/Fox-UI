@@ -14,6 +14,9 @@ import io.github.watdafawx.foxui.KitScrollbar;
  * range at the next layout. Its sizes must not be {@link Size#content()} vertically, or there is nothing to scroll.
  */
 public class Scroll extends Node {
+    /** The part of the screen the scroll being drawn shows; render thread only. */
+    static int viewTop = Integer.MIN_VALUE, viewBottom = Integer.MAX_VALUE;
+
     private final Supplier<GuiKitTheme> theme;
     private final Node child;
     private double offset;
@@ -108,7 +111,15 @@ public class Scroll extends Node {
     public void render(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
         gg.enableScissor(x(), y(), x() + width(), y() + height());
         boolean inside = contains(mouseX, mouseY);
-        child.render(gg, inside ? mouseX : -1, inside ? mouseY : -1, partialTick);
+        int top = viewTop, bottom = viewBottom;
+        viewTop = Math.max(top, y());
+        viewBottom = Math.min(bottom, y() + height());
+        try {
+            child.render(gg, inside ? mouseX : -1, inside ? mouseY : -1, partialTick);
+        } finally {
+            viewTop = top;
+            viewBottom = bottom;
+        }
         gg.disableScissor();
         if (max > 0)
             KitScrollbar.paint(gg, theme.get(), barX(), y(), KitScrollbar.SMALL_W, height(), thumbY(), true,

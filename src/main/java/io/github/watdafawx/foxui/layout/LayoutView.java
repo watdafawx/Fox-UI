@@ -58,13 +58,13 @@ public class LayoutView extends AbstractContainerEventHandler implements Rendera
         }
     }
 
-    /** A screen hands the wheel only to a child that says the mouse is over it. */
     /** The nodes under the point, outermost first; for a screen that draws its own hover help. */
     public List<Node> nodesAt(double x, double y) {
         layout();
         return path(x, y);
     }
 
+    /** A screen hands the wheel only to a child that says the mouse is over it. */
     @Override
     public boolean isMouseOver(double mouseX, double mouseY) {
         return root.contains(mouseX, mouseY);
@@ -137,6 +137,11 @@ public class LayoutView extends AbstractContainerEventHandler implements Rendera
         }
         for (int i = path.size() - 1; i >= 0; i--) {
             Node node = path.get(i);
+            if (node.help() != null) {
+                // Its z keeps it over whatever the screen draws after this
+                TooltipDraw.draw(gg, Minecraft.getInstance().font, node.help(), mouseX, mouseY);
+                break;
+            }
             // A widget's own tooltip was queued while it drew
             if (node instanceof Widget<?> w && w.widget().getTooltip() != null)
                 break;
