@@ -1,3 +1,7 @@
+## 1.3.1
+
+- Fixed: in container screens, a held stack now draws above an open popover instead of leaving only its count visible.
+
 ## 1.3.0
 
 - Popovers, the display menu and per-screen GUI scale now come from the library (see docs/popovers.md).

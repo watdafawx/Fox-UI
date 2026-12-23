@@ -8,6 +8,8 @@ import java.util.WeakHashMap;
 
 import org.jetbrains.annotations.Nullable;
 
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -107,6 +109,21 @@ public final class KitPopovers {
 
         for (KitPopover p : entry.popovers)
             p.render(gg, mouseX, mouseY, partialTick);
+
+        if (screen instanceof AbstractContainerScreen<?> container && open(screen) != null)
+            drawCarried(gg, container.getMenu().getCarried(), mouseX, mouseY);
+    }
+
+    /** The screen drew the held stack before the popover, which would cover its icon but not its count: draw it again on top. */
+    private static void drawCarried(GuiGraphics gg, ItemStack carried, int mouseX, int mouseY) {
+        if (carried.isEmpty())
+            return;
+
+        gg.pose().pushPose();
+        gg.pose().translate(0.0F, 0.0F, 600.0F);
+        gg.renderItem(carried, mouseX - 8, mouseY - 8);
+        gg.renderItemDecorations(Minecraft.getInstance().font, carried, mouseX - 8, mouseY - 8);
+        gg.pose().popPose();
     }
 
     public boolean mouseClicked(Screen screen, double x, double y, int button) {
