@@ -18,6 +18,12 @@ public class Node {
         boolean click(double mouseX, double mouseY, int button);
     }
 
+    /** A wheel turn over this node; return true to use it up. {@code amount} is positive for up. */
+    @FunctionalInterface
+    public interface Wheel {
+        boolean turn(double amount);
+    }
+
     Size horizontal = Size.content();
     Size vertical = Size.content();
     Insets margins = Insets.NONE;
@@ -25,6 +31,8 @@ public class Node {
     private @Nullable Surface surface;
     private @Nullable Component tooltip;
     private @Nullable Click click;
+    private @Nullable Wheel wheel;
+    private int tooltipWidth = 170;
     private @Nullable Runnable onEnter;
     private @Nullable Runnable onLeave;
 
@@ -67,6 +75,21 @@ public class Node {
 
     public Node tooltip(@Nullable Component tooltip) {
         this.tooltip = tooltip;
+        return this;
+    }
+
+    /** A tooltip wrapped at {@code width} pixels instead of vanilla's 170. */
+    public Node tooltip(@Nullable Component tooltip, int width) {
+        this.tooltipWidth = width;
+        return tooltip(tooltip);
+    }
+
+    int tooltipWidth() {
+        return tooltipWidth;
+    }
+
+    public Node onScroll(Wheel wheel) {
+        this.wheel = wheel;
         return this;
     }
 
@@ -196,14 +219,14 @@ public class Node {
     }
 
     /** Sent to the node that used up the press. */
-    public void mouseDragged(double mouseX, double mouseY, int button) {
+    public void mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
     }
 
     public void mouseReleased(double mouseX, double mouseY, int button) {
     }
 
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        return false;
+        return wheel != null && scrollY != 0 && wheel.turn(scrollY);
     }
 
     final void setHovered(boolean hovered) {

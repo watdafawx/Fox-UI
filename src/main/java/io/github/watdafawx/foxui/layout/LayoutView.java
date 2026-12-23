@@ -37,8 +37,17 @@ public class LayoutView extends AbstractContainerEventHandler implements Rendera
 
     /** Lays the tree out now if it changed since the last time. */
     public void layout() {
-        if (root.dirty())
-            root.arrange(0, 0, screen.width, screen.height);
+        if (!root.dirty())
+            return;
+        root.arrange(0, 0, screen.width, screen.height);
+        // A widget taken out of the tree must not go on receiving keys
+        GuiEventListener focused = getFocused();
+        if (focused != null) {
+            List<GuiEventListener> widgets = new ArrayList<>();
+            collect(root, widgets);
+            if (!widgets.contains(focused))
+                setFocused(null);
+        }
     }
 
     /** A screen hands the wheel only to a child that says the mouse is over it. */
@@ -97,7 +106,7 @@ public class LayoutView extends AbstractContainerEventHandler implements Rendera
             if (node instanceof Widget<?> w && w.widget().getTooltip() != null)
                 break;
             if (node.tooltip() != null) {
-                screen.setTooltipForNextRenderPass(Tooltip.splitTooltip(Minecraft.getInstance(), node.tooltip()));
+                screen.setTooltipForNextRenderPass(Minecraft.getInstance().font.split(node.tooltip(), node.tooltipWidth()));
                 break;
             }
         }
@@ -121,8 +130,11 @@ public class LayoutView extends AbstractContainerEventHandler implements Rendera
         }
         for (int i = path.size() - 1; i >= 0; i--) {
             Node node = path.get(i);
+            GuiEventListener before = getFocused();
             if (node instanceof Widget<?> w && w.widget().mouseClicked(mouseX, mouseY, button)) {
-                setFocused(w.widget());
+                // A press that moved the focus itself (a button typing into a field) keeps it there
+                if (getFocused() == before)
+                    setFocused(w.widget());
                 if (button == 0)
                     setDragging(true);
                 return true;
@@ -139,7 +151,7 @@ public class LayoutView extends AbstractContainerEventHandler implements Rendera
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
         if (pressed != null) {
-            pressed.mouseDragged(mouseX, mouseY, button);
+            pressed.mouseDragged(mouseX, mouseY, button, dragX, dragY);
             return true;
         }
         return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);

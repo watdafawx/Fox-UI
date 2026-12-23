@@ -69,6 +69,15 @@ class LayoutViewTest {
     }
 
     @Test
+    void aScrollPositionSetBeforeTheFirstLayoutIsKept() {
+        Box list = Box.column(Size.fill(), Size.content()).child(new Node(Size.fill(), Size.fixed(200)));
+        Scroll fresh = new Scroll(null, Size.fixed(100), Size.fixed(50), list);
+        fresh.scrollTo(40);
+        fresh.arrange(0, 0, 100, 50);
+        assertEquals(40, fresh.offset());
+    }
+
+    @Test
     void theWheelOverNothingScrollableIsNotUsed() {
         assertFalse(view.mouseScrolled(150, 80, 0, -1));
     }

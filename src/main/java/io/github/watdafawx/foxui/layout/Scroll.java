@@ -44,6 +44,10 @@ public class Scroll extends Node {
     }
 
     public void scrollTo(double pixels) {
+        if (height() == 0) { // not laid out yet, so there is no range: the first layout brings it in
+            offset = Math.max(0, pixels);
+            return;
+        }
         double next = Mth.clamp(pixels, 0, max);
         if (next != offset) {
             offset = next;
@@ -123,7 +127,7 @@ public class Scroll extends Node {
     }
 
     @Override
-    public void mouseDragged(double mouseX, double mouseY, int button) {
+    public void mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
         if (dragging)
             dragTo(mouseY);
     }
