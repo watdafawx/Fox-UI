@@ -98,6 +98,10 @@ Call `mouseReleased` and `mouseDragged` even when no popover is open. The releas
 On Fabric use mixins, since Fabric API has no drag event for screens in 1.21.1. Shapewright's `MixinKitScreen`, `MixinMouseHandler`,
 `MixinKeyboardHandler` and `MixinMinecraft` are the reference.
 
+A press a popover takes is cancelled at the head of `onPress`, so vanilla never sets `activeButton` and no drag follows. The mixin
+has to remember the pressed button itself and send drags for it (Shapewright: `shapewright$popoverButton`), or sliders inside a
+popover only take clicks.
+
 ## In a screen
 
 ```java
@@ -269,8 +273,8 @@ Delete from `common/src/main/java/io/github/watdafawx/shapewright/client/kit/`: 
    - `MixinMouseHandler.shapewright$kitPress` and `shapewright$kitDrag`: remove the `KitPopovers.open(s) == null` guard. The instance
      answers false when it has nothing to do, and needs the release of a click that closed the popover. The scroll and key
      guards may stay.
-   - `shapewright$kitDrag`: it cannot cancel, because the rest of `handleAccumulatedMovement` has to run. The release sets
-     `activeButton` to -1, as before.
+   - `shapewright$kitDrag`: it cannot cancel, because the rest of `handleAccumulatedMovement` has to run. Send drags for the button
+     the popover took (see above), since `activeButton` stays -1 for it.
    - `MixinMinecraft.shapewright$kitScale` (head of `setScreen`): also call `ShapeKit.POPOVERS.forget(mc.screen)` when a screen is open.
 5. owo screens: `ShapeGeneratorScreen` and `EquationStudioScreen` replace `display.popover.attach(this)` with
    `display.popover.attach(ShapeKit.POPOVERS, this)`, or drop it, since the cog registers itself when drawn. Their
@@ -281,6 +285,8 @@ Delete from `common/src/main/java/io/github/watdafawx/shapewright/client/kit/`: 
 8. Remove the `shapewright.display.*` translations.
 
 What players notice: in Dark the popover's title and captions use the theme's text colours instead of `KitText`'s brighter ones.
+
+`KitText`'s fixed Dark tones are too dim on the see-through glass of 1.4.0; under glass use the theme's colours.
 
 ### Botany Gardens
 
