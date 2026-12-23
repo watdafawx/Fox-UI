@@ -22,7 +22,7 @@ final class GuiShapes {
         gg.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
     }
 
-    /** A flat glass surface: a fill inside a 1 px edge, as strips that never overlap, so both translucent colours stay even. */
+    /** A fill inside a 1 px edge, as strips that never overlap, so translucent colours stay even. */
     static void pane(GuiGraphics gg, int x, int y, int w, int h, int fill, int edge) {
         if (w < 3 || h < 3) {
             gg.fill(x, y, x + w, y + h, fill);

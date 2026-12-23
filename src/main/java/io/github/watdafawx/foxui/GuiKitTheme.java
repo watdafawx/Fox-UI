@@ -9,14 +9,11 @@ import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
-import io.github.watdafawx.foxui.ThemePalettes.Glass;
 import io.github.watdafawx.foxui.ThemePalettes.Inks;
 import io.github.watdafawx.foxui.ThemePalettes.Palette;
 
 import static io.github.watdafawx.foxui.ThemePalettes.AE2_SELECT;
 import static io.github.watdafawx.foxui.ThemePalettes.AE2_SELECT_INK;
-import static io.github.watdafawx.foxui.ThemePalettes.GLASS_DARK;
-import static io.github.watdafawx.foxui.ThemePalettes.GLASS_LIGHT;
 import static io.github.watdafawx.foxui.ThemePalettes.PAL_DARK;
 import static io.github.watdafawx.foxui.ThemePalettes.PAL_LIGHT;
 
@@ -38,15 +35,18 @@ import static io.github.watdafawx.foxui.ThemePalettes.PAL_LIGHT;
  * <p>Every text colour is verified against the actual background pixel it sits on and nudged to meet WCAG AA
  * (&ge; 4.5:1) when a resource pack's raw palette falls short.
  *
- * <p><b>Frosted glass</b> ({@link #load(Mode, boolean)} with {@code glass = true}): flat, square, translucent surfaces with thin
- * white edges and no bevels, bands or sheen. Dark glass is a smoked blue-grey ({@code #18202E} at 80 %), Light glass a pale one.
- * Meant to sit on a blurred world ({@link KitBackdrop}). Anything picked or ON is a translucent blue with white text and a solid
- * {@link #rowSelBorder accent} edge. AE2's opaque textures cannot be frosted, so glass always uses its own geometry (AE2 still
- * decides which polarity Auto follows). Text colours are solved against both a white and a black world behind the glass, so labels
- * stay readable over any scene, blurred or not. The opaque surface fields ({@link #panelBg}, {@link #wellBg}, {@link #rowBg}, ...)
- * then hold what the glass looks like over a typical dimmed world; draw surfaces with the matching {@code *Fill} fields (or
- * {@link #fillFor}) so they stay translucent. Surfaces that open on top of other widgets (menus, popovers) use
- * {@link #drawPopover}, which is nearly solid so what is under them does not read through.
+ * <p><b>Frosted glass</b> ({@link #load(Mode, boolean)} with {@code glass = true}): the same AE2 geometry, keys, sunken
+ * fields, selection face and all, with tinted see-through surfaces ("AE2 quartz"), light or dark. A panel is 76 % opaque, resting
+ * keys on it 62 % inside a solid outline, selected ones 82 %, fields, wells and slots 45-60 %. No two translucent strips overlap, so
+ * every tone stays even. Meant to sit on a blurred world ({@link KitBackdrop}), and readable without. With AE2 installed and its
+ * pack's polarity matching, the colours are the ones sampled from that pack's textures; the sprites themselves are not drawn, because
+ * one alpha for a whole sprite could not keep the outlines solid, the bodies see-through and shared edges even. Text colours are
+ * solved against both a white and a black world behind the glass; the coloured inks on a panel ({@link #error}, {@link #accentGold},
+ * {@link #accentGreen}, {@link #accentBlue}) against that world under {@link #backdropFill}, the dim every glass screen draws. The
+ * opaque surface fields ({@link #panelBg}, {@link #wellBg}, {@link #rowBg}, ...) then hold what the glass looks like over a typical
+ * dimmed world; draw surfaces with the matching {@code *Fill} fields (or {@link #fillFor}) so they stay translucent. Surfaces that
+ * open on top of other widgets (menus, popovers) use {@link #drawPopover}, which is nearly solid so what is under them does not read
+ * through.
  */
 public final class GuiKitTheme {
     public enum Skin {
@@ -154,7 +154,7 @@ public final class GuiKitTheme {
 
     // ---- since 1.1.0: frosted glass and shared edges ----
 
-    /** True when surfaces are drawn as translucent frosted glass ({@link #load(Mode, boolean)}). */
+    /** True when surfaces are drawn see-through: Frosted Glass ({@link #load(Mode, boolean)}). */
     public final boolean glass;
     /** What to fill each surface with: the opaque colour above, or its translucent glass tint when {@link #glass}. */
     public final int panelFill;
@@ -188,14 +188,14 @@ public final class GuiKitTheme {
     private final ThemeColors colors;
     private final ThemePainter painter;
 
-    private GuiKitTheme(Skin skin, Mode mode, boolean hasAe2, boolean packIsDark, boolean dark, Palette p, Inks inks, Glass g) {
-        ThemeColors c = new ThemeColors(p, g, dark, inks);
+    private GuiKitTheme(Skin skin, Mode mode, boolean hasAe2, boolean packIsDark, boolean dark, Palette p, Inks inks, boolean glass) {
+        ThemeColors c = new ThemeColors(p, glass, dark, inks);
         this.skin = skin;
         this.mode = mode;
         this.hasAe2 = hasAe2;
         this.packIsDark = packIsDark;
         this.dark = dark;
-        this.glass = g != null;
+        this.glass = glass;
         this.colors = c;
         this.painter = new ThemePainter(skin, c);
         this.btnShadow = false;
@@ -302,15 +302,21 @@ public final class GuiKitTheme {
     }
 
     /**
-     * Loads the theme for {@code mode}; {@code glass} draws every surface as translucent frosted glass (Light Glass or Dark
-     * Glass). Glass always uses the procedural geometry; with {@code AUTO} it follows the AE2 pack's polarity (dark without AE2).
+     * Loads the theme for {@code mode}; {@code glass} draws every surface see-through (Light Glass or Dark Glass). With
+     * {@code AUTO} it follows the AE2 pack's polarity (dark without AE2), and whenever the polarities match it uses the colours
+     * sampled from that pack's textures. {@link #skin} is then still a procedural one: glass never draws AE2's opaque sprites.
      */
     public static GuiKitTheme load(Mode mode, boolean glass) {
         Ae2Pack ae2 = Ae2Pack.read(Minecraft.getInstance().getResourceManager());
         boolean hasAe2 = ae2.present(), packIsDark = ae2.dark();
 
-        if (glass)
-            return frosted(mode, hasAe2, packIsDark, mode == Mode.DARK || (mode == Mode.AUTO && (!hasAe2 || packIsDark)));
+        if (glass) {
+            boolean dark = mode == Mode.DARK || (mode == Mode.AUTO && (!hasAe2 || packIsDark));
+            return hasAe2 && dark == packIsDark
+                    ? new GuiKitTheme(dark ? Skin.PROCEDURAL_DARK : Skin.PROCEDURAL_LIGHT, mode, true, packIsDark, dark,
+                            ae2.palette(), ae2.inks(), true)
+                    : procedural(mode, hasAe2, packIsDark, dark, true);
+        }
 
         Skin skin;
         if (mode == Mode.AUTO) {
@@ -325,25 +331,24 @@ public final class GuiKitTheme {
         // whatever falls short of WCAG AA on the surface it sits on.
         return switch (skin) {
             case AE2_TEXTURES -> new GuiKitTheme(Skin.AE2_TEXTURES, mode, true, packIsDark, packIsDark,
-                    ae2.palette(), ae2.inks(), null);
-            case PROCEDURAL_LIGHT -> new GuiKitTheme(Skin.PROCEDURAL_LIGHT, mode, hasAe2, packIsDark, false, PAL_LIGHT,
-                    new Inks(0xFF413F54, 0xFF878FA5, 0xFFCE2401, 0xFF1A1C28, AE2_SELECT_INK), null);
-            case PROCEDURAL_DARK -> new GuiKitTheme(Skin.PROCEDURAL_DARK, mode, hasAe2, packIsDark, true, PAL_DARK,
-                    new Inks(0xFFF2F2F2, 0xFFCBCCD4, 0xFFFF9090, 0xFFF2F2F2, AE2_SELECT.face()), null);
+                    ae2.palette(), ae2.inks(), false);
+            case PROCEDURAL_LIGHT -> procedural(mode, hasAe2, packIsDark, false, false);
+            case PROCEDURAL_DARK -> procedural(mode, hasAe2, packIsDark, true, false);
         };
     }
 
-    /** The Frosted Glass theme without looking at the resource packs (glass samples no textures). Since 1.2.0. */
+    /** The Frosted Glass theme without looking at the resource packs (so in AE2's own colours). Since 1.2.0. */
     public static GuiKitTheme frosted(boolean dark) {
-        return frosted(dark ? Mode.DARK : Mode.LIGHT, false, true, dark);
+        return procedural(dark ? Mode.DARK : Mode.LIGHT, false, true, dark, true);
     }
 
-    private static GuiKitTheme frosted(Mode mode, boolean hasAe2, boolean packIsDark, boolean dark) {
+    /** AE2's own palette (light) or AE2 Darkmode's (dark), without its textures. */
+    private static GuiKitTheme procedural(Mode mode, boolean hasAe2, boolean packIsDark, boolean dark, boolean glass) {
         return dark
                 ? new GuiKitTheme(Skin.PROCEDURAL_DARK, mode, hasAe2, packIsDark, true, PAL_DARK,
-                        new Inks(0xFFF2F4FA, 0xFFC4CAD8, 0xFFFF9C9C, 0xFFF2F4FA, GLASS_DARK.accent()), GLASS_DARK)
+                        new Inks(0xFFF2F2F2, 0xFFCBCCD4, 0xFFFF9090, 0xFFF2F2F2, AE2_SELECT.face()), glass)
                 : new GuiKitTheme(Skin.PROCEDURAL_LIGHT, mode, hasAe2, packIsDark, false, PAL_LIGHT,
-                        new Inks(0xFF20222E, 0xFF3E4256, 0xFF9A1A00, 0xFF1A1C28, GLASS_LIGHT.accent()), GLASS_LIGHT);
+                        new Inks(0xFF413F54, 0xFF878FA5, 0xFFCE2401, 0xFF1A1C28, AE2_SELECT_INK), glass);
     }
 
     // ---- Drawing helpers -------------------------------------------------------------------------------------------
@@ -360,7 +365,7 @@ public final class GuiKitTheme {
         painter.drawPopover(gg, x, y, w, h);
     }
 
-    /** Tight tooltip-proportioned floating overlay frame (outer 1px dark line + inner 1px bevel + translucent fill). */
+    /** Tight tooltip-proportioned floating overlay frame (outer 1px dark line + inner 1px rim + translucent fill). */
     public void drawOverlayBox(GuiGraphics gg, int x, int y, int w, int h) {
         painter.drawOverlayBox(gg, x, y, w, h);
     }
@@ -372,8 +377,7 @@ public final class GuiKitTheme {
     /**
      * A button face in AE2's language. Resting: the grey key. Hovered: the light-blue key pressed 1 px. Selected (a picked tab,
      * tool or toggle): the light-blue key standing at full height, as AE2's focused toolbar button. Disabled: the flat low key.
-     * There is no outline, underline or other accent: the face colour alone says what the button is doing. Frosted Glass draws
-     * flat faces instead ({@link #drawKey}), where a selected one also has the accent edge.
+     * There is no outline, underline or other accent: the face colour alone says what the button is doing, on glass too.
      */
     public void drawButtonBg(GuiGraphics gg, int x, int y, int w, int h, boolean active, boolean hovered, boolean selected) {
         painter.drawButtonBg(gg, x, y, w, h, active, hovered, selected);
@@ -383,7 +387,7 @@ public final class GuiKitTheme {
     public enum KeyState { REST, HOVER, SELECTED, DISABLED }
 
     /**
-     * Draws a raised key procedurally in this theme's colours (a flat pane when {@link #glass}): the geometry of AE2's
+     * Draws a raised key procedurally in this theme's colours (see-through when {@link #glass}): the geometry of AE2's
      * {@code button*.png} sprites. Resting keys have a 3 px side band, hovered ones are pressed 1 px with a 2 px band, selected
      * ones stand at full height with a 2 px band, disabled ones are flat with a 1 px band.
      */
@@ -392,16 +396,51 @@ public final class GuiKitTheme {
     }
 
     /**
-     * The faces of a connected strip of keys on glass ({@link #glass} only): one thin frame round all of them, one thin line between
-     * two neighbours (never doubled, so it stays even), the picked one in the selection blue with the accent edge. {@code bounds}
-     * holds the left x of every segment, then the right end; {@code selected} and {@code hovered} may be -1. Since 1.2.0.
+     * The faces of a connected strip of keys, each sharing its 1 px outline with its neighbours: the strip
+     * {@link KitSegmentedControl} draws. {@code bounds} holds the left x of every segment, then the right end; {@code selected} and
+     * {@code hovered} may be -1. Since 1.2.0; not only for glass since the glass theme has the solid one's geometry.
      */
     public void drawGlassStrip(GuiGraphics gg, int y, int h, int[] bounds, int selected, int hovered, boolean active) {
         painter.drawGlassStrip(gg, y, h, bounds, selected, hovered, active);
     }
 
-    void drawMutedSelectedKey(GuiGraphics gg, int x, int y, int w, int h) {
-        painter.drawMutedSelectedKey(gg, x, y, w, h);
+    void drawSwitch(GuiGraphics gg, int x, int y, boolean on, boolean hot, boolean active) {
+        painter.drawSwitch(gg, x, y, on, hot, active);
+    }
+
+    void drawTickBox(GuiGraphics gg, int x, int y, boolean checked, boolean hot, boolean active) {
+        painter.drawTickBox(gg, x, y, checked, hot, active);
+    }
+
+    void drawSlot(GuiGraphics gg, int x, int y) {
+        painter.drawSlot(gg, x, y);
+    }
+
+    void drawButtonRail(GuiGraphics gg, int x, int y, int w, int h) {
+        painter.drawButtonRail(gg, x, y, w, h);
+    }
+
+    void drawStatePill(GuiGraphics gg, int x, int y, int w, int h, boolean on, boolean active) {
+        painter.drawStatePill(gg, x, y, w, h, on, active);
+    }
+
+    int statePillFill(boolean on, boolean active) {
+        return colors.statePillFill(on, active);
+    }
+
+    /** {@link #error} on a resting button face. */
+    int buttonError() {
+        return colors.btnError;
+    }
+
+    /** The outline of {@link #drawPopover}, for its caret. */
+    int popoverOutline() {
+        return colors.popoverOutline;
+    }
+
+    /** {@code raw} nudged until it reads on a field with a translucent {@code tint} over it. */
+    int inkOnField(int raw, int tint, double ratio) {
+        return glass ? colors.ink(raw, ratio, panelFill, fieldFill, tint) : ensureContrast(raw, over(tint, fieldBg), ratio);
     }
 
     int segmentDisabledSelectedText() {
@@ -417,7 +456,7 @@ public final class GuiKitTheme {
         return colors.segOffFill;
     }
 
-    /** The handle of a slider. Solid on glass, so its track does not show through; a button face otherwise. Since 1.2.0. */
+    /** The handle of a slider: a button face, but solid on glass, so its track does not show through. Since 1.2.0. */
     public void drawHandle(GuiGraphics gg, int x, int y, int w, int h, boolean active, boolean hot, boolean selected) {
         painter.drawHandle(gg, x, y, w, h, active, hot, selected);
     }
@@ -428,7 +467,7 @@ public final class GuiKitTheme {
      * (hover or keyboard focus) lights the knob's rim.
      */
     public void drawSwitch(GuiGraphics gg, int x, int y, boolean on, boolean hot) {
-        painter.drawSwitch(gg, x, y, on, hot);
+        drawSwitch(gg, x, y, on, hot, true);
     }
 
     /**
@@ -436,16 +475,13 @@ public final class GuiKitTheme {
      * pressed 1 px with AE2's square mark. {@code hot} (hover or keyboard focus) lights the rim.
      */
     public void drawTickBox(GuiGraphics gg, int x, int y, boolean checked, boolean hot) {
-        painter.drawTickBox(gg, x, y, checked, hot);
+        drawTickBox(gg, x, y, checked, hot, true);
     }
 
     /**
      * Vertical text offset from the centred baseline: 0 while hovered (the face is pressed 1 px), -1 otherwise, disabled included.
-     * Always 0 on {@link #glass}, whose faces are flat.
      */
     public int buttonTextYOffset(boolean active, boolean hovered) {
-        if (glass)
-            return 0; // flat faces: the whole face is the surface
         // Measured on AE2's own 20 px button sprites: the lit top surface is rows 1-15 resting and 2-16 hovered, so centred text
         // ((h-7)/2) would sit 1 px low on a resting key. The disabled sprite starts 2 px higher (drawButtonBg), so it takes the same offset.
         return active && hovered ? 0 : -1;
@@ -479,8 +515,7 @@ public final class GuiKitTheme {
 
     /**
      * Draws a sunken area (an AE2 slot grid, scroll track or monitor cutout) for previews, lists and inset readouts: the lit 1 px
-     * {@link #insetRim} all round, one pixel outside the given rectangle, the fill, and a 1 px shade along its top edge (none on
-     * glass, which is flat). A fill that is not one of the theme's surfaces, such as a preview's backing, is drawn as given: opaque.
+     * {@link #insetRim} all round, one pixel outside the given rectangle, the fill, and a 1 px shade along its top edge. A fill that is not one of the theme's surfaces, such as a preview's backing, is drawn as given: opaque.
      */
     public void drawInsetFrame(GuiGraphics gg, int x, int y, int w, int h, int innerBg) {
         painter.drawInsetFrame(gg, x, y, w, h, innerBg);
@@ -528,7 +563,7 @@ public final class GuiKitTheme {
         return railText(state);
     }
 
-    /** One list row: resting, hovered or the picked one (AE2's light-blue selection face). Frosted when {@link #glass}. */
+    /** One list row: resting, hovered or the picked one (AE2's light-blue selection face). See-through when {@link #glass}. */
     public void drawRow(GuiGraphics gg, int x, int y, int w, int h, boolean hovered, boolean selected) {
         painter.drawRow(gg, x, y, w, h, hovered, selected);
     }

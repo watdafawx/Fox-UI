@@ -62,6 +62,22 @@ final class ContrastMath {
         return 0xFF000000 | (r << 16) | (gr << 8) | b;
     }
 
+    /** {@code argb} with its alpha replaced. */
+    static int alpha(int argb, int alpha) {
+        return (alpha << 24) | (argb & 0xFFFFFF);
+    }
+
+    /** The one translucent colour that looks like {@code top} laid over {@code bottom}, so the two need not be drawn overlapping. */
+    static int stack(int top, int bottom) {
+        double t = (top >>> 24) / 255.0, b = (bottom >>> 24) / 255.0 * (1 - t), a = t + b;
+        if (a == 0)
+            return 0;
+        int out = (int) Math.round(a * 255);
+        for (int shift = 16; shift >= 0; shift -= 8)
+            out = (out << 8) | (int) Math.round((((top >> shift) & 0xFF) * t + ((bottom >> shift) & 0xFF) * b) / a);
+        return out;
+    }
+
     /**
      * {@code raw} nudged until it has {@code ratio} contrast on a stack of translucent {@code layers} (bottom first), over a white
      * or a black world, whichever is harder for it.
@@ -73,6 +89,8 @@ final class ContrastMath {
             lo = over(layer, lo);
         }
         int base = 0xFF000000 | raw;
-        return ensureContrast(base, contrastRatio(base, hi) < contrastRatio(base, lo) ? hi : lo, ratio);
+        boolean hiFirst = contrastRatio(base, hi) < contrastRatio(base, lo);
+        // Moving a mid tone away from one world can bring it closer to the other, so both are solved.
+        return ensureContrast(ensureContrast(base, hiFirst ? hi : lo, ratio), hiFirst ? lo : hi, ratio);
     }
 }

@@ -39,7 +39,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Every Fox UI widget in its states, on three pages. Dev only. */
+/** Every Fox UI widget in its states, on three pages, and a fourth that composes them into a whole screen. Dev only. */
 final class GalleryScreen extends Screen implements KitScaled {
     private static final int PW = 460;
     private static final int PH = 264;
@@ -48,6 +48,10 @@ final class GalleryScreen extends Screen implements KitScaled {
     private static final String LONG = "The quick brown fox jumps over the lazy dog and keeps running past the edge 0123456789";
 
     private static final KitScaleBinding SCALE = KitScaleBinding.forScreen(Gallery.PREFS, "gallery", PW + 12, PH + 12);
+
+    /** For {@link GalleryShots}: no world blur, and a fixed place for the mouse (null: the real one). */
+    static boolean sharpWorld;
+    static int[] fixedMouse;
 
     private GuiKitTheme theme = Gallery.PREFS.loadTheme();
     private int page = Integer.getInteger("fox_ui.gallery.page", 0);
@@ -91,8 +95,8 @@ final class GalleryScreen extends Screen implements KitScaled {
         px = (width - PW) / 2;
         py = (height - PH) / 2;
 
-        addRenderableWidget(new KitSegmentedControl(() -> theme, px + 110, py + 6, 250, 18,
-                List.of(text("Buttons"), text("Inputs"), text("Rails & text")), page, i -> {
+        addRenderableWidget(new KitSegmentedControl(() -> theme, px + 104, py + 6, 300, 18,
+                List.of(text("Buttons"), text("Inputs"), text("Rails & text"), text("Terminal")), page, i -> {
                     page = i;
                     rebuildWidgets();
                 }));
@@ -106,6 +110,7 @@ final class GalleryScreen extends Screen implements KitScaled {
         switch (page) {
             case 1 -> inputs(x, y);
             case 2 -> railsAndText(x, y);
+            case 3 -> terminal(px + TX, py + TY);
             default -> buttons(x, y);
         }
     }
@@ -335,7 +340,76 @@ final class GalleryScreen extends Screen implements KitScaled {
         addRenderableWidget(new KitButton(() -> theme, x, y, w, 20, text(label), b -> pop.toggle(b, side, width, height)));
     }
 
+    // ---- page 3: a storage terminal, laid out like the design mock of the glass theme ----
+
+    private static final int TX = 62, TY = 40, TW = 336, TH = 198;
+
+    private void terminal(int x, int y) {
+        addRenderableWidget(new KitIconButton(() -> theme, x + TW - 24, y + 4, 18, KitSprites.Icon.SETTINGS, text("Settings"), b -> clicks++));
+        addRenderableWidget(new KitSegmentedControl(() -> theme, x + 8, y + 22, 160, 18,
+                List.of(text("Items"), text("Fluids"), text("Craft")), 0, i -> {
+                }));
+        editBox(x + 8, y + 45, 162, "iron").setHeight(14);
+        KitScrollbar bar = addRenderableWidget(new KitScrollbar(() -> theme, x + 174, y + 67, 88, false, v -> {
+        }));
+        bar.setRange(0, 20, 1);
+        toggleSwitch(x + 196, y + 99, "Auto restock", true, true);
+        addRenderableWidget(new KitTrackSlider(() -> theme, x + 196, y + 120, 132, 13, text("Rows"), 28, 1, 8, 5, "", v -> {
+        }));
+        addRenderableWidget(new KitButton(() -> theme, x + 196, y + 152, 64, 20, text("Deposit"), b -> clicks++));
+        addRenderableWidget(new KitButton(() -> theme, x + 264, y + 152, 64, 20, text("Sort"), b -> clicks++));
+        addRenderableWidget(new KitButton(() -> theme, x + 196, y + 176, 132, 16, text("Close"), b -> clicks++));
+    }
+
+    private void terminalBackground(GuiGraphics gg, int x, int y) {
+        theme.drawPanel(gg, x, y, TW, TH);
+        gg.drawString(font, "Storage Terminal", x + 8, y + 7, theme.text, false);
+        Item[] items = {Items.COBBLESTONE, Items.DIRT, Items.IRON_INGOT, Items.IRON_PICKAXE, Items.TORCH, Items.REDSTONE, Items.GOLD_INGOT, Items.BOOK};
+        int[] counts = {36, 12, 20, 1, 64, 48, 7, 1};
+        for (int i = 0; i < 45; i++) {
+            int cx = x + 8 + (i % 9) * 18, cy = y + 66 + (i / 9) * 18;
+            KitSprites.drawSlot(gg, theme, cx, cy);
+            if (i < 14) {
+                ItemStack stack = new ItemStack(items[i % 8], counts[i % 8]);
+                gg.renderItem(stack, cx + 1, cy + 1);
+                gg.renderItemDecorations(font, stack, cx + 1, cy + 1);
+            }
+        }
+        theme.drawInsetFrame(gg, x + 197, y + 23, 130, 68, theme.wellBg);
+        String[] rows = {"All items", "Ores & ingots", "Building", "Tools"};
+        for (int i = 0; i < rows.length; i++) {
+            theme.drawRow(gg, x + 198, y + 24 + i * 16, 128, 15, false, i == 1);
+            gg.drawString(font, rows[i], x + 203, y + 28 + i * 16, i == 1 ? theme.rowSelText : theme.rowText, false);
+        }
+        gg.drawString(font, "45 / 512 slots used", x + 8, y + 170, theme.muted, false);
+        gg.drawString(font, "Network offline", x + 8, y + 182, theme.error, false);
+        gg.drawString(font, "Ready", x + 100, y + 182, theme.accentGreen, false);
+        gg.drawString(font, "Gold", x + 134, y + 182, theme.accentGold, false);
+        gg.drawString(font, "Info", x + 162, y + 182, theme.accentBlue, false);
+    }
+
+    /** Opens the page's first popover, or the display menu when it has none. */
+    void openPopover() {
+        double x = page == 2 ? px + 8 + 134 + 20 : px + PW - 15, y = page == 2 ? py + 32 + 10 : py + 15;
+        mouseClicked(x, y, 0);
+        mouseReleased(x, y, 0);
+    }
+
+    /** A place in the panel, in screen coordinates. */
+    int[] at(int x, int y) {
+        return new int[]{px + x, py + y};
+    }
+
     // ---- drawing ----
+
+    @Override
+    public void render(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
+        if (fixedMouse != null) {
+            mouseX = fixedMouse[0];
+            mouseY = fixedMouse[1];
+        }
+        super.render(gg, mouseX, mouseY, partialTick);
+    }
 
     @Override
     public void renderBackground(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
@@ -344,12 +418,17 @@ final class GalleryScreen extends Screen implements KitScaled {
         if (theme.glass) {
             // A mod does these from a mixin; the gallery's one screen is enough to own the frame.
             KitBackdrop.beginFrame();
-            KitBackdrop.blur(gg, blurEffect(), partialTick);
+            if (!sharpWorld)
+                KitBackdrop.blur(gg, blurEffect(), partialTick);
             KitBackdrop.dim(gg, theme, 0, 0, width, height);
         } else {
             renderTransparentBackground(gg);
         }
 
+        if (page == 3) {
+            terminalBackground(gg, px + TX, py + TY);
+            return;
+        }
         theme.drawPanel(gg, px, py, PW, PH);
         gg.drawString(font, title, px + 8, py + 11, theme.text, false);
         for (KitRail rail : rails)

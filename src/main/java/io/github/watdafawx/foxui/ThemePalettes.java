@@ -1,8 +1,9 @@
 package io.github.watdafawx.foxui;
 
-import static io.github.watdafawx.foxui.ContrastMath.over;
+import static io.github.watdafawx.foxui.ContrastMath.alpha;
+import static io.github.watdafawx.foxui.ContrastMath.stack;
 
-/** The raw surface colours {@link GuiKitTheme} is built from: AE2's light and dark palettes and the two frosted glass ones. */
+/** The raw surface colours {@link GuiKitTheme} is built from: AE2's light and dark palettes, and how Frosted Glass tints them. */
 final class ThemePalettes {
     private ThemePalettes() {
     }
@@ -29,6 +30,8 @@ final class ThemePalettes {
     static final Key AE2_SELECT = new Key(0xFF413F54, 0xFFDAFFFF, 0xFF9CD3FF, 0xFF708CBA);
     /** AE2's ink on the selection face (hovered button text, the tick of a ticked box). */
     static final int AE2_SELECT_INK = 0xFF517497;
+    /** The same ink dark enough for a see-through selection face, before the contrast solver. */
+    static final int GLASS_SELECT_INK = 0xFF1D3550;
 
     static final Palette PAL_LIGHT = new Palette(
             0xFF413F54, 0xFFF2F2F2, 0xFFCBCCD4, 0xFF878FA5,
@@ -46,43 +49,41 @@ final class ThemePalettes {
             0xFF8E8E8E, 0xFF14151D, 0xFF242631, 0xFF0A090E, 0xFF0D0D13,
             0xFF2D2F3C, 0xFF242631);
 
-    /**
-     * Frosted glass colours. {@code select} is the translucent blue of everything picked or ON and {@code accent} its solid edge;
-     * {@code knob} is the solid face of small handles that move over a track. {@code line} is the single thin divider.
-     */
-    record Glass(int panel, int panelEdge, int popover, int overlay,
-                 int btn, int btnHover, int btnDisabled, int btnEdge, int hoverEdge,
-                 int select, int accent,
-                 int field, int fieldDisabled, int fieldEdge,
-                 int well, int wellEdge, int row, int rowHover,
-                 int scrollTrack, int thumb, int knob, int line, int backdrop) {
-        /** What a surface looks like over a typical dimmed world. */
-        int typical(int fill) {
-            return over(fill, TYPICAL_BACKDROP);
-        }
-
-        int typicalOnPanel(int fill) {
-            return over(fill, typical(panel));
-        }
-    }
-
     /** The world behind a glass screen, blurred and dimmed: what glass is usually seen over. */
     static final int TYPICAL_BACKDROP = 0xFF3A4048;
 
-    static final Glass GLASS_DARK = new Glass(
-            0xCC18202E, 0x40FFFFFF, 0xFC18202E, 0xCC18202E,
-            0x1CFFFFFF, 0x407FB2F0, 0x0DFFFFFF, 0x2EFFFFFF, 0x73FFFFFF,
-            0xA62F74C4, 0xFF8CC4FF,
-            0x80090D15, 0x4D090D15, 0x33FFFFFF,
-            0x5C0A0F18, 0x24FFFFFF, 0x0FFFFFFF, 0x2BFFFFFF,
-            0x4D090D15, 0x66FFFFFF, 0xFFD5DEEC, 0x2EFFFFFF, 0x4D0A0E16);
+    /**
+     * Frosted Glass ("AE2 quartz"): how opaque each part of a palette is drawn. The colours and the geometry are the solid theme's;
+     * only outlines of keys stay solid.
+     */
+    static final class Glass {
+        static final int PANEL = 0xC2, PANEL_EDGE = 0xD9;
+        static final int KEY = 0x9E, KEY_SELECTED = 0xD1;
+        static final int FIELD = 0x99, FIELD_FRAME = 0xB3, FIELD_SHADE = 0xBF;
+        /** Disabled fields and pills are denser: on light glass their mid tone would otherwise read with neither ink. */
+        static final int FIELD_DISABLED = 0xCC, PILL = 0xD1, PILL_DISABLED = 0xF0;
+        static final int WELL = 0x8C, WELL_SHADE = 0xB3;
+        static final int SLOT = 0x8C, SLOT_SHADE = 0xBF, SLOT_RIM = 0x38;
+        static final int ROW = 0x73, ROW_HOVER = 0x99, ROW_SELECTED = 0xD9, ROW_SELECTED_RIM = 0xB3;
+        static final int POPOVER = 0xFC;
+        /** Denser than a panel: overlay boxes float over the live world, neither blurred nor dimmed. */
+        static final int OVERLAY = 0xDB;
 
-    // On pale glass a white line only shows round the panel itself; controls get an equally thin slate one.
-    static final Glass GLASS_LIGHT = new Glass(
-            0xD6E9EDF5, 0xD9FFFFFF, 0xFCEEF1F7, 0xDCE9EDF5,
-            0x73FFFFFF, 0xD93A5F96, 0x4DAAB4C6, 0x5C5A6B88, 0x99FFFFFF,
-            0xD91F5AAE, 0xFF174A94,
-            0xB3FFFFFF, 0x59B4BCCB, 0x665A6B88,
-            0x3D5F7090, 0x4D5A6B88, 0x66FFFFFF, 0xB3FFFFFF,
-            0x335F7090, 0xB35A6B88, 0xFF5A6B88, 0x405A6B88, 0x330A0E16);
+        private Glass() {
+        }
+
+        static Key key(Key k, int alpha) {
+            return new Key(k.outline(), alpha(k.rim(), alpha), alpha(k.face(), alpha), alpha(k.side(), alpha));
+        }
+
+        /** {@code p} as it is drawn on glass. Each shade is already laid over its field or slot, so it is one strip, not two. */
+        static Palette tint(Palette p) {
+            int field = alpha(p.field(), FIELD), fieldDis = alpha(p.fieldDis(), FIELD_DISABLED), slot = alpha(p.slot(), SLOT);
+            return new Palette(p.outline(), alpha(p.panelHi(), PANEL), alpha(p.panel(), PANEL), alpha(p.panelShade(), PANEL),
+                    key(p.rest(), KEY), key(p.hover(), KEY), key(p.disabled(), KEY),
+                    alpha(p.fieldFrame(), FIELD_FRAME), stack(alpha(p.fieldShade(), FIELD_SHADE), field), field,
+                    stack(alpha(p.fieldDisShade(), FIELD_SHADE), fieldDis), fieldDis,
+                    slot, stack(alpha(p.slotShade(), SLOT_SHADE), slot));
+        }
+    }
 }

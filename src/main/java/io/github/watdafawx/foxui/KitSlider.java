@@ -55,7 +55,6 @@ public final class KitSlider extends AbstractWidget {
         int x = getX();
         int y = getY();
         // An AE2 text field (lit frame, shaded top) holds the readout; the progress bar runs in a deeper strip along its bottom.
-        int trackBg = active ? theme.fieldBg : theme.fieldDisabledBg;
         theme.drawFieldBg(gg, x, y, width, height, active, false);
 
         float frac = (float) (current - min) / Math.max(1, max - min);
@@ -88,22 +87,14 @@ public final class KitSlider extends AbstractWidget {
         Font f = Minecraft.getInstance().font;
         int textZoneH = barTop - (y + 1);
         int ty = y + 1 + Math.max(1, (textZoneH - 7) / 2);
-        int blendedBg = blendAlpha(trackBg, solidAccent, 0x24);
-        int labelCol = active ? GuiKitTheme.ensureContrast(0xFFF0F3FA, blendedBg, 6.0) : theme.fieldDisabledText;
-        int valCol = active ? GuiKitTheme.ensureContrast(accent, blendedBg, 5.0) : theme.fieldDisabledText;
+        int fillTint = (0x24 << 24) | (accent & 0xFFFFFF);
+        int labelCol = active ? theme.inkOnField(0xFFF0F3FA, fillTint, 6.0) : theme.fieldDisabledText;
+        int valCol = active ? theme.inkOnField(accent, fillTint, 5.0) : theme.fieldDisabledText;
         String val = current + suffix;
         int valW = f.width(val);
         int valX = x + width - 5 - valW;
         GuiKitTheme.drawClippedText(gg, f, Component.literal(label), x + 5, valX - 4, ty, labelCol, false);
         gg.drawString(f, val, valX, ty, valCol, false);
-    }
-
-    private static int blendAlpha(int bg, int fg, int alpha) {
-        int inv = 255 - alpha;
-        int r = (((bg >> 16) & 0xFF) * inv + ((fg >> 16) & 0xFF) * alpha) / 255;
-        int g = (((bg >> 8) & 0xFF) * inv + ((fg >> 8) & 0xFF) * alpha) / 255;
-        int b = ((bg & 0xFF) * inv + (fg & 0xFF) * alpha) / 255;
-        return 0xFF000000 | (r << 16) | (g << 8) | b;
     }
 
     private void apply(int next) {

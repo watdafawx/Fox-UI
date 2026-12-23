@@ -94,20 +94,25 @@ class GuiKitThemeContrastTest {
         int panel = t.panelFill, well = t.wellFill;
         readsOnGlass("text", t.text, panel);
         readsOnGlass("muted", t.muted, panel);
-        readsOnGlass("error", t.error, panel);
-        readsOnGlass("gold", t.accentGold, panel);
-        readsOnGlass("green", t.accentGreen, panel);
-        readsOnGlass("blue", t.accentBlue, panel);
+        // the coloured inks are solved through the dim every glass screen lays over the world
+        int dim = t.backdropFill;
+        readsOnGlass("error", t.error, dim, panel);
+        readsOnGlass("gold", t.accentGold, dim, panel);
+        readsOnGlass("green", t.accentGreen, dim, panel);
+        readsOnGlass("blue", t.accentBlue, dim, panel);
+        readsOnGlass("error on a button", t.buttonError(), panel, t.btnFill);
         readsOnGlass("button", t.btnText, panel, t.btnFill);
         readsOnGlass("hovered button", t.btnHoverText, panel, t.btnHoverFill);
         readsOnGlass("disabled button", t.btnDisabledText, panel, t.btnDisabledFill);
-        readsOnGlass("selected button", t.btnHoverText, panel, t.rowSelFill);
+        readsOnGlass("selected button", t.btnHoverText, panel, ContrastMath.alpha(t.rowSelFill, 0xD1));
         readsOnGlass("field", t.fieldText, panel, t.fieldFill);
         readsOnGlass("disabled field", t.fieldDisabledText, panel, t.fieldDisabledFill);
         readsOnGlass("hint", t.fieldHint, panel, t.fieldFill);
         for (int row : new int[]{t.rowFill, t.rowHoverFill}) {
             readsOnGlass("row", t.rowText, panel, well, row);
             readsOnGlass("muted row", t.rowMuted, panel, well, row);
+            readsOnGlass("section header", t.rowText, panel, row);
+            readsOnGlass("disabled section header", t.rowMuted, panel, row);
             readsOnGlass("gold row", t.rowAccentGold, panel, well, row);
             readsOnGlass("green row", t.rowAccentGreen, panel, well, row);
         }
@@ -116,6 +121,16 @@ class GuiKitThemeContrastTest {
         readsOnGlass("muted overlay", t.overlayMuted, t.overlayFill);
         readsOnGlass("overlay accent", t.overlayAccent, t.overlayFill);
         readsOnGlass("popover", t.text, t.popoverFill);
+        for (int accent : new int[]{0xFF4ADE80, 0xFF60A5FA, 0xFFFFC94D}) {
+            int tint = 0x24000000 | (accent & 0xFFFFFF);
+            readsOnGlass("slider value", t.inkOnField(accent, tint, 5.0), panel, t.fieldFill, tint);
+        }
+        readsOnGlass("pill on", t.pillOnText, panel, t.btnFill, t.statePillFill(true, true));
+        readsOnGlass("pill off", t.pillOffText, panel, t.btnFill, t.statePillFill(false, true));
+        readsOnGlass("pill on, hovered", t.pillOnText, panel, t.btnHoverFill, t.statePillFill(true, true));
+        readsOnGlass("pill off, hovered", t.pillOffText, panel, t.btnHoverFill, t.statePillFill(false, true));
+        readsOnGlass("disabled pill on", t.pillDisOnText, panel, t.btnDisabledFill, t.statePillFill(true, false));
+        readsOnGlass("disabled pill off", t.pillDisOffText, panel, t.btnDisabledFill, t.statePillFill(false, false));
         readsOnGlass("disabled selected segment", t.segmentDisabledSelectedText(), panel, t.segmentDisabledSelectedFill());
         statusPillsRead(t);
     }

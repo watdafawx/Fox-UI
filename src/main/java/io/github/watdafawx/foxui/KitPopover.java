@@ -328,7 +328,7 @@ public class KitPopover extends AbstractWidget {
 
     /** A pixel triangle on the edge facing the anchor: outlined in the panel's dark line, filled with the panel colour. */
     private void drawCaret(GuiGraphics gg, GuiKitTheme theme, int x, int y, int w, int h) {
-        int line = theme.edge;
+        int line = theme.popoverOutline();
         int fill = theme.popoverFill;
 
         // d = 0 is the apex, CARET - 1 the row touching the panel; lateral runs -d..d. Rows d >= CARET are inside the panel,

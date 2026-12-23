@@ -119,29 +119,17 @@ public class KitSegmentedControl extends AbstractWidget {
         if (n == 0 || w < 4 || h < 4)
             return;
         Font font = Minecraft.getInstance().font;
-        if (t.glass) {
-            int[] bounds = new int[n + 1];
-            for (int i = 0; i <= n; i++)
-                bounds[i] = segmentX(x, w, n, i);
-            t.drawGlassStrip(gg, y, h, bounds, selected, hovered, active);
-        }
+        int[] bounds = new int[n + 1];
+        for (int i = 0; i <= n; i++)
+            bounds[i] = segmentX(x, w, n, i);
+        // Each segment is an AE2 key sharing its 1 px outline with its neighbours: the picked one stands lit in the light-blue
+        // selection face, the hovered one is that face pressed 1 px (AE2's focused vs hovered toolbar button).
+        t.drawGlassStrip(gg, y, h, bounds, selected, hovered, active);
         for (int i = 0; i < n; i++) {
             int x0 = segmentX(x, w, n, i);
             int x1 = segmentX(x, w, n, i + 1);
             boolean sel = i == selected;
             boolean hov = active && i == hovered && !sel;
-            // Off glass each segment is an AE2 key sharing its 1 px outline with its neighbours: the picked one stands lit in the
-            // light-blue selection face, the hovered one is that face pressed 1 px (AE2's focused vs hovered toolbar button).
-            GuiKitTheme.KeyState state = !active ? GuiKitTheme.KeyState.DISABLED
-                    : sel ? GuiKitTheme.KeyState.SELECTED : hov ? GuiKitTheme.KeyState.HOVER : GuiKitTheme.KeyState.REST;
-            if (!t.glass && !active && sel) {
-                t.drawMutedSelectedKey(gg, x0 - 1, y, x1 - x0 + 2, h);
-            } else if (!t.glass) {
-                if (state == GuiKitTheme.KeyState.HOVER)
-                    gg.fill(x0 - 1, y, x1 + 1, y + 1, t.edge);
-                t.drawKey(gg, x0 - 1, y, x1 - x0 + 2, h, state);
-            }
-
             int color = !active ? (sel ? t.segmentDisabledSelectedText() : t.btnDisabledText) : sel || hov ? t.btnHoverText : t.btnText;
             Component label = labels.get(i);
             KitSprites.Icon icon = iconAt(icons, i);
