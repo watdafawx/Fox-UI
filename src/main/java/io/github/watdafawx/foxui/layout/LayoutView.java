@@ -2,6 +2,7 @@ package io.github.watdafawx.foxui.layout;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -24,11 +25,18 @@ public class LayoutView extends AbstractContainerEventHandler implements Rendera
     private final Screen screen;
     private final Node root;
     private @Nullable Node pressed;
+    private BooleanSupplier quiet = () -> false;
 
     public LayoutView(Screen screen, Node root) {
         this.screen = screen;
         this.root = root;
         layout();
+    }
+
+    /** No tooltips while {@code quiet} says so, as with a popover open over the screen. */
+    public LayoutView quietWhile(BooleanSupplier quiet) {
+        this.quiet = quiet;
+        return this;
     }
 
     public Node root() {
@@ -112,6 +120,8 @@ public class LayoutView extends AbstractContainerEventHandler implements Rendera
         hover(root, path);
         layout(); // a hover handler may have changed the tree
         root.render(gg, mouseX, mouseY, partialTick);
+        if (quiet.getAsBoolean())
+            return;
         ResizableBox edge = edgeAt(root, mouseX, mouseY);
         if (edge != null) {
             // The edge takes the mouse, so nothing under it says anything
