@@ -82,6 +82,9 @@ public class KitPopover extends AbstractWidget {
     private int contentW;
     private int contentH;
     private int menuY;
+    private int maxContentH = Integer.MAX_VALUE;
+    private int scroll;
+    private boolean draggingBar;
 
     private boolean open;
     private Side preferred = Side.BELOW;
@@ -127,6 +130,60 @@ public class KitPopover extends AbstractWidget {
         return this;
     }
 
+    /**
+     * Content taller than this scrolls, by the wheel or the scrollbar. Content taller than the screen scrolls whether or not
+     * this was set.
+     */
+    public KitPopover maxContentHeight(int pixels) {
+        this.maxContentH = Math.max(ITEM_H, pixels);
+        return this;
+    }
+
+    /** Scrolls just far enough to show that child; call after opening. */
+    public void reveal(AbstractWidget widget) {
+        for (Child c : children)
+            if (c.widget() == widget) {
+                int h = widget.getHeight();
+                scrollTo(Mth.clamp(scroll, c.ry() + h - viewH(), c.ry()));
+            }
+    }
+
+    /** How far the content is scrolled, and how far it can be. */
+    public int scrollOffset() {
+        return scroll;
+    }
+
+    public int maxScrollOffset() {
+        return contentH - viewH();
+    }
+
+    private void scrollTo(int pixels) {
+        scroll = Mth.clamp(pixels, 0, Math.max(0, maxScrollOffset()));
+        layoutChildren();
+    }
+
+    /** The height of the part of the content that shows. */
+    private int viewH() {
+        int room = screenH > 0 ? screenH - MARGIN * 2 - PAD * 2 - headerH() : Integer.MAX_VALUE;
+        return Math.min(contentH, Math.max(ITEM_H, Math.min(maxContentH, room)));
+    }
+
+    private boolean scrolls() {
+        return viewH() < contentH;
+    }
+
+    private int viewTop() {
+        return getY() + PAD + headerH();
+    }
+
+    private int barX() {
+        return getX() + PAD + contentW + 1;
+    }
+
+    private boolean inView(double my) {
+        return !scrolls() || my >= viewTop() && my < viewTop() + viewH();
+    }
+
     /** A child widget at {@code (rx, ry)} from the content origin. The popover renders it and forwards input to it. */
     public <T extends AbstractWidget> T add(T widget, int rx, int ry) {
         children.add(new Child(widget, rx, ry));
@@ -156,11 +213,11 @@ public class KitPopover extends AbstractWidget {
     }
 
     public int panelW() {
-        return contentW + PAD * 2;
+        return contentW + PAD * 2 + (scrolls() ? KitScrollbar.SMALL_W + 1 : 0);
     }
 
     public int panelH() {
-        return contentH + PAD * 2 + headerH();
+        return viewH() + PAD * 2 + headerH();
     }
 
     public boolean isOpen() {
@@ -191,6 +248,7 @@ public class KitPopover extends AbstractWidget {
         this.screenH = screenH;
         place(ax, ay, aw, ah);
         focus = null;
+        draggingBar = false;
         open = true;
         visible = true;
         active = true;
@@ -225,6 +283,7 @@ public class KitPopover extends AbstractWidget {
         setX(x);
         setY(y);
         setSize(pw, ph);
+        scroll = Mth.clamp(scroll, 0, Math.max(0, maxScrollOffset()));
         layoutChildren();
     }
 
@@ -247,7 +306,7 @@ public class KitPopover extends AbstractWidget {
 
     private void layoutChildren() {
         int ox = getX() + PAD;
-        int oy = getY() + PAD + headerH();
+        int oy = getY() + PAD + headerH() - scroll;
         for (Child c : children) {
             c.widget().setX(ox + c.rx());
             c.widget().setY(oy + c.ry());
@@ -302,8 +361,18 @@ public class KitPopover extends AbstractWidget {
         if (content != null)
             content.render(gg, theme, font, cx, cy, contentW, contentH, mouseX, mouseY);
 
+        boolean scrolls = scrolls();
+        if (scrolls)
+            GuiShapes.enablePoseScissor(gg, x + 1, viewTop(), x + w - 1, viewTop() + viewH());
+        int childY = inView(mouseY) ? mouseY : -1;
         for (Child c : children)
-            c.widget().render(gg, mouseX, mouseY, partialTick);
+            c.widget().render(gg, mouseX, childY, partialTick);
+        if (scrolls) {
+            gg.disableScissor();
+            int thumbY = viewTop() + (viewH() - KitScrollbar.THUMB_H) * scroll / maxScrollOffset();
+            KitScrollbar.paint(gg, theme, barX(), viewTop(), KitScrollbar.SMALL_W, viewH(), thumbY, true,
+                    draggingBar || mouseX >= barX() && inPanel(mouseX, mouseY));
+        }
 
         drawTooltip(gg, font, mouseX, mouseY);
         gg.pose().popPose();
@@ -389,8 +458,14 @@ public class KitPopover extends AbstractWidget {
             return true;
         }
 
+        if (scrolls() && button == 0 && mouseX >= barX() && inView(mouseY)) {
+            draggingBar = true;
+            dragBar(mouseY);
+            return true;
+        }
+
         AbstractWidget hit = null;
-        for (int i = children.size() - 1; i >= 0 && hit == null; i--) {
+        for (int i = children.size() - 1; i >= 0 && hit == null && inView(mouseY); i--) {
             AbstractWidget w = children.get(i).widget();
             if (w.visible && w.isMouseOver(mouseX, mouseY))
                 hit = w;
@@ -412,6 +487,7 @@ public class KitPopover extends AbstractWidget {
         if (!open)
             return false;
 
+        draggingBar = false;
         for (Child c : children)
             c.widget().mouseReleased(mouseX, mouseY, button);
         return true;
@@ -422,7 +498,9 @@ public class KitPopover extends AbstractWidget {
         if (!open)
             return false;
 
-        if (focus != null)
+        if (draggingBar)
+            dragBar(mouseY);
+        else if (focus != null)
             focus.mouseDragged(mouseX, mouseY, button, dragX, dragY);
         return true;
     }
@@ -433,9 +511,17 @@ public class KitPopover extends AbstractWidget {
             return false;
 
         for (Child c : children)
-            if (c.widget().visible && c.widget().isMouseOver(mouseX, mouseY) && c.widget().mouseScrolled(mouseX, mouseY, scrollX, scrollY))
+            if (inView(mouseY) && c.widget().visible && c.widget().isMouseOver(mouseX, mouseY)
+                    && c.widget().mouseScrolled(mouseX, mouseY, scrollX, scrollY))
                 return true;
+        if (scrolls() && scrollY != 0)
+            scrollTo(scroll - (int) Math.signum(scrollY) * (ITEM_H + ITEM_GAP));
         return true;
+    }
+
+    private void dragBar(double mouseY) {
+        double span = Math.max(1, viewH() - KitScrollbar.THUMB_H);
+        scrollTo((int) Math.round((mouseY - viewTop() - KitScrollbar.THUMB_H / 2.0) / span * maxScrollOffset()));
     }
 
     @Override

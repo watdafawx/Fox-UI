@@ -15,11 +15,13 @@ import net.minecraft.network.chat.Component;
 
 /**
  * A button showing the current choice with a down chevron; pressing it opens a {@link KitPopover} listing every option, the
- * current one marked. Meant for short lists (the popover does not scroll).
+ * current one marked. A long list scrolls, opening at the current choice.
  *
  * @param <T> what is chosen between
  */
 public class KitDropdown<T> extends KitButton {
+    /** The tallest the list gets before it scrolls: about ten options. */
+    private static final int MAX_LIST_H = 198;
     private final Supplier<GuiKitTheme> themeSupplier;
     private final KitPopovers popovers;
     private final List<T> options;
@@ -59,11 +61,15 @@ public class KitDropdown<T> extends KitButton {
             int wide = width - KitPopover.PAD * 2;
             for (T option : options)
                 wide = Math.max(wide, font.width(name.apply(option)) + 14);
-            popover = new KitPopover(themeSupplier, wide, 0).attach(popovers, screen);
+            wide = Math.min(wide, Math.max(width, screen.width / 2));
+            popover = new KitPopover(themeSupplier, wide, 0).maxContentHeight(MAX_LIST_H).attach(popovers, screen);
             for (T option : options)
                 popover.addMenuItem(name.apply(option), () -> pick(option)).setSelected(option.equals(value));
         }
         popover.toggle(this, KitPopover.Side.BELOW, screen.width, screen.height);
+        int at = options.indexOf(value);
+        if (popover.isOpen() && at >= 0)
+            popover.reveal(popover.childWidgets().get(at));
     }
 
     private void pick(T option) {
