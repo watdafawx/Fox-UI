@@ -1,3 +1,9 @@
+## 1.4.0
+
+- Frosted Glass is redrawn to match AE2: the same raised keys, sunken fields, slots and light-blue selection as the solid theme, with see-through surfaces. Menus stay nearly solid.
+- With an AE2 resource pack active, glass takes its colours.
+- Text on glass is checked for contrast over bright and dark worlds.
+
 ## 1.3.1
 
 - Fixed: in container screens, a held stack now draws above an open popover instead of leaving only its count visible.

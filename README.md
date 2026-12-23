@@ -30,7 +30,7 @@ Run `./gradlew check` with JDK 21. It needs no running client.
 
 ## Add a mod
 
-Releases publish to a public Maven repository. Add this to your Gradle build and set `fox_ui_version=1.3.1` in gradle.properties.
+Releases publish to a public Maven repository. Add this to your Gradle build and set `fox_ui_version=1.4.0` in gradle.properties.
 Older mods run against the newest Fox UI installed, so public API only grows.
 Since 1.3.0, `PlainEditBox.setShadowless(true)` draws a plain field without text shadow and without a mixin.
 It is off by default because a field that draws itself skips mixins into `EditBox.renderWidget`.
