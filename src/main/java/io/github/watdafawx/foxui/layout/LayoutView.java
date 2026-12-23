@@ -70,6 +70,18 @@ public class LayoutView extends AbstractContainerEventHandler implements Rendera
         node.children().forEach(c -> collect(c, into));
     }
 
+    private static @Nullable ResizableBox edgeAt(Node node, double x, double y) {
+        // The grab zone reaches outside the box, so this cannot go by what is under the point
+        if (node instanceof ResizableBox box && box.edgesAt(x, y) != 0)
+            return box;
+        for (Node child : node.children()) {
+            ResizableBox found = edgeAt(child, x, y);
+            if (found != null)
+                return found;
+        }
+        return null;
+    }
+
     /** The nodes under the point, outermost first. */
     private List<Node> path(double x, double y) {
         List<Node> path = new ArrayList<>();
@@ -100,6 +112,13 @@ public class LayoutView extends AbstractContainerEventHandler implements Rendera
         hover(root, path);
         layout(); // a hover handler may have changed the tree
         root.render(gg, mouseX, mouseY, partialTick);
+        ResizableBox edge = edgeAt(root, mouseX, mouseY);
+        if (edge != null) {
+            // The edge takes the mouse, so nothing under it says anything
+            if (edge.hint() != null && pressed == null)
+                screen.setTooltipForNextRenderPass(Minecraft.getInstance().font.split(edge.hint(), 170));
+            return;
+        }
         for (int i = path.size() - 1; i >= 0; i--) {
             Node node = path.get(i);
             // A widget's own tooltip was queued while it drew
@@ -120,6 +139,14 @@ public class LayoutView extends AbstractContainerEventHandler implements Rendera
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         layout();
+        ResizableBox edge = edgeAt(root, mouseX, mouseY);
+        if (edge != null && edge.pressEdge(mouseX, mouseY, button)) {
+            if (button == 0) {
+                pressed = edge;
+                setDragging(true);
+            }
+            return true;
+        }
         List<Node> path = path(mouseX, mouseY);
         for (Node node : path) {
             if (node instanceof Scroll scroll && scroll.pressBar(mouseX, mouseY, button)) {

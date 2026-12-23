@@ -146,7 +146,7 @@ public class Node {
     // ---- layout ----
 
     /** The width this node wants when offered {@code available} pixels, margins already taken off. */
-    final int measureWidth(int available) {
+    int measureWidth(int available) {
         return Math.max(0, switch (horizontal.kind()) {
             case FIXED -> horizontal.value();
             case FILL -> available * horizontal.value() / 100;
@@ -156,7 +156,7 @@ public class Node {
     }
 
     /** The height this node wants at width {@code width}, when offered {@code available} pixels. */
-    final int measureHeight(int width, int available) {
+    int measureHeight(int width, int available) {
         return Math.max(0, switch (vertical.kind()) {
             case FIXED -> vertical.value();
             case FILL -> available * vertical.value() / 100;

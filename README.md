@@ -95,3 +95,7 @@ Since 1.5.0, `io.github.watdafawx.foxui.layout` lays out a screen: add `new Layo
 - Subclass `Node`, or use `surface`, `onClick`, `onHover` and `tooltip`, for hand-drawn elements.
 
 Override `Screen.renderBackground` to do nothing when the root surface draws the backdrop.
+
+`ResizableBox` is a centred column the player resizes by dragging its edges or corner (right-click an edge to go back). Give it a
+`content((box, width, height) -> ...)` filler, which runs again whenever the size changes, and a `Memory` such as
+`ResizableBox.Memory.of(scalePrefs, "my-screen")` to keep the size.
