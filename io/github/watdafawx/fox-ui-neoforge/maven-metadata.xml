@@ -3,11 +3,11 @@
   <groupId>io.github.watdafawx</groupId>
   <artifactId>fox-ui-neoforge</artifactId>
   <versioning>
-    <latest>1.3.1</latest>
-    <release>1.3.1</release>
+    <latest>1.4.0</latest>
+    <release>1.4.0</release>
     <versions>
-      <version>1.3.1</version>
+      <version>1.4.0</version>
     </versions>
-    <lastUpdated>20261223010500</lastUpdated>
+    <lastUpdated>20261223021624</lastUpdated>
   </versioning>
 </metadata>
