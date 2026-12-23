@@ -33,6 +33,7 @@ public class Node {
     private @Nullable Click click;
     private @Nullable Wheel wheel;
     private int tooltipWidth = 170;
+    private @Nullable String id;
     private @Nullable Runnable onEnter;
     private @Nullable Runnable onLeave;
 
@@ -66,6 +67,16 @@ public class Node {
         this.padding = padding;
         invalidate();
         return this;
+    }
+
+    /** A name to find this node by, for tests and tools. */
+    public Node id(String id) {
+        this.id = id;
+        return this;
+    }
+
+    public @Nullable String id() {
+        return id;
     }
 
     public Node surface(@Nullable Surface surface) {

@@ -59,6 +59,12 @@ public class LayoutView extends AbstractContainerEventHandler implements Rendera
     }
 
     /** A screen hands the wheel only to a child that says the mouse is over it. */
+    /** The nodes under the point, outermost first; for a screen that draws its own hover help. */
+    public List<Node> nodesAt(double x, double y) {
+        layout();
+        return path(x, y);
+    }
+
     @Override
     public boolean isMouseOver(double mouseX, double mouseY) {
         return root.contains(mouseX, mouseY);
