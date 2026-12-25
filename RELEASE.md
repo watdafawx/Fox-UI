@@ -1,3 +1,7 @@
+## 1.6.0
+
+- `KitWindowDrag`: lets the player drag a panel around its screen and remembers where it was put.
+
 ## 1.4.0
 
 - Frosted Glass is redrawn to match AE2: the same raised keys, sunken fields, slots and light-blue selection as the solid theme, with see-through surfaces. Menus stay nearly solid.
