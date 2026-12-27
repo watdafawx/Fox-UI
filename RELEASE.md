@@ -9,6 +9,13 @@
 
 - `KitWindowDrag`: lets the player drag a panel around its screen and remembers where it was put.
 
+## 1.5.0
+
+- `io.github.watdafawx.foxui.layout`: rows, columns and scrolling lists that place and size a screen's widgets, with labels, dropdowns, cell buttons and hover help (see the README).
+- A popover whose content is too tall scrolls, and a long dropdown opens at the current choice.
+
+1.5.0 and 1.6.0 were not published on their own; 1.7.0 is their first release.
+
 ## 1.4.0
 
 - Frosted Glass is redrawn to match AE2: the same raised keys, sunken fields, slots and light-blue selection as the solid theme, with see-through surfaces. Menus stay nearly solid.
