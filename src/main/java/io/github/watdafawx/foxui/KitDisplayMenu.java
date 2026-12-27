@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * One cog button that opens a {@link KitPopover} with the "how does this screen look" settings: the theme (Light / Dark), Frosted
- * Glass on top of it, and the screen's GUI scale (Game, Auto, 1x ... Nx).
+ * Glass on top of it with the blur behind it, and the screen's GUI scale (Game, Auto, 1x ... Nx).
  *
  * <p>Build it in {@code init()} and add the trigger as a widget. The mod's {@link KitPopovers} draws the popover and feeds it input.
  * The screen implements {@link KitScaled} with the same binding, or the scale is saved but not applied.
@@ -28,6 +28,8 @@ import net.minecraft.network.chat.Component;
 public final class KitDisplayMenu {
     private static final int CONTENT_W = 150;
     private static final int ROW_H = 18;
+    /** Percent per step of the blur slider. */
+    private static final int BLUR_STEP = 5;
     /** Under this the cog's icon would crowd the button edge. */
     private static final int MIN_TRIGGER = 15;
 
@@ -41,7 +43,9 @@ public final class KitDisplayMenu {
     private final KitButton dark;
     private final KitSwitch glass;
     private final KitTrackSlider scale;
-    private int extraY = 86;
+    private final KitTrackSlider blur;
+    private final int scaleY;
+    private int extraY;
     private KitIconButton trigger;
 
     /**
@@ -76,10 +80,28 @@ public final class KitDisplayMenu {
         }), 0, 35);
         glass.setTooltip(Tooltip.create(text("glass.tip")));
 
+        // Only for a mod that blurs. The world behind the menu shows the strength while the slider moves.
+        if (prefs.glassBlur() >= 0) {
+            blur = popover.add(new KitTrackSlider(theme, 0, 0, CONTENT_W, 14, text("blur"), Minecraft.getInstance().font.width(text("blur")),
+                    0, 100 / BLUR_STEP, Math.round(prefs.glassBlur() / (float) BLUR_STEP), "", v -> KitBackdrop.preview = v * BLUR_STEP)
+                    .formatter(v -> v == 0 ? text("blur.off").getString() : v * BLUR_STEP + "%").onCommit(v -> {
+                        KitBackdrop.preview = -1;
+                        prefs.saveGlassBlur(v * BLUR_STEP);
+                    }), 0, 53);
+            blur.setTooltip(Tooltip.create(text("blur.tip")));
+            // Closing the menu in the middle of a drag never commits it.
+            popover.onClosed(() -> KitBackdrop.preview = -1);
+            scaleY = 70;
+        } else {
+            blur = null;
+            scaleY = 52;
+        }
+        extraY = scaleY + 34;
+
         int steps = steps();
         scale = popover.add(new KitTrackSlider(theme, 0, 0, CONTENT_W, 14, Component.empty(), 0, 0, steps, indexOf(binding.get(), steps - 1),
                 "", v -> {
-                }).formatter(KitDisplayMenu::stepLabel).onCommit(this::commitScale), 0, 64);
+                }).formatter(KitDisplayMenu::stepLabel).onCommit(this::commitScale), 0, scaleY + 12);
 
         popover.content((gg, t, font, x, y, w, h, mx, my) -> {
             // Refreshed on every draw, so the controls follow the theme however it changed. Auto is not a choice here: while the mode
@@ -87,9 +109,11 @@ public final class KitDisplayMenu {
             light.setSelected(!t.dark);
             dark.setSelected(t.dark);
             glass.setOn(t.glass);
+            if (blur != null)
+                blur.active = t.glass;
 
             gg.drawString(font, text("theme"), x, y + 1, t.muted, false);
-            gg.drawString(font, text("scale"), x, y + 52, t.muted, false);
+            gg.drawString(font, text("scale"), x, y + scaleY, t.muted, false);
         });
 
         popovers.register(screen, this);
@@ -252,6 +276,11 @@ public final class KitDisplayMenu {
 
     public KitSwitch devGlass() {
         return glass;
+    }
+
+    /** The blur slider; null when the mod does not blur. */
+    public KitTrackSlider devBlurSlider() {
+        return blur;
     }
 
     public KitTrackSlider devScaleSlider() {

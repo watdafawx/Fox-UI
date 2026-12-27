@@ -18,6 +18,17 @@ public interface KitPreferences {
 
     void saveGlass(boolean glass);
 
+    /**
+     * How strongly the world behind glass is blurred, 0 (sharp) to 100 percent; -1 when the mod does not blur, then
+     * {@link KitDisplayMenu} has no slider for it. The mod passes it to {@link KitBackdrop#blur}. Since 1.7.0.
+     */
+    default int glassBlur() {
+        return -1;
+    }
+
+    default void saveGlassBlur(int percent) {
+    }
+
     /** The saved scale of the screen {@code key}: {@link KitScale#GAME}, {@link KitScale#AUTO} or a fixed scale from 1. */
     int scale(String key);
 

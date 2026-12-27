@@ -58,6 +58,10 @@ colours are sampled from that pack's textures; the sprites are not drawn, since 
 and draw menus that open over other widgets with `drawPopover`.
 Since 1.2.0 `KitBackdrop` blurs the world behind a glass screen once per frame: call `beginFrame()` from a mixin at the head of
 `GameRenderer.render` and `blur(...)` with the game's `blurEffect` before the screen is drawn, then `dim(...)` as its background.
+Since 1.7.0 the blur has a strength: implement `glassBlur()` and `saveGlassBlur(int)` in your `KitPreferences`, which adds a Blur slider (0 = off) to the cog menu,
+and pass `KitBackdrop.strength(PREFS)` as the last argument of `blur(...)`. Without them there is no slider.
+Since 1.7.0 buttons no longer hover in the selection blue: rest is grey, hover is lighter grey, selected is light blue, `setPrimary(true)` is a darker blue with white
+text, disabled is flat and close to the panel. Use `btnSelectedText` / `btnSelectedBg` for a selected button drawn by hand; `btnHover*` is hover only.
 Since 1.2.1 the kit has icon-only rails: `KitRail` lays out `KitRailButton` plates (vertical or horizontal) and draws the recessed gutter behind them; every plate is an ordinary kit button (raised key), so each entry reads as a button while idle. Hover presses the plate, the selected one stands as the lit key with a bar on the edge that faces the content, a disabled one is flat, and keyboard focus draws the kit focus ring. `KitRailButton.item(...)` and `.icon(...)` take an item stack or kit icon (any painter works), and `setShowLabel(true)` adds the name beside the icon for a wide rail. Build it with `rail.add(button, along)`, add each button as a widget, and call `rail.render(gg)` from the screen background.
 Since 1.1.0 the kit also has `KitSegmentedControl`, `KitNumericStepper`, `KitCollapsibleHeader` and the icons
 `UNDO`, `REDO`, `LOCK`, `UNLOCK`, `CHEVRON_DOWN`, `CHEVRON_RIGHT` and `DICE`.

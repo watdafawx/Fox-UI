@@ -62,7 +62,11 @@ public class KitCheckbox extends AbstractButton {
     /** Draws the 14x14 tick box at {@code (x, y)}; shared with the owo screens. */
     public static void paint(GuiGraphics gg, GuiKitTheme t, int x, int y, boolean checked, boolean hot, boolean active) {
         if (t.skin == GuiKitTheme.Skin.AE2_TEXTURES) {
-            gg.blit(KitSprites.CHECKBOX, x, y, SIZE, SIZE, hot ? 42 : 28, checked ? 14 : 0, SIZE, SIZE, 64, 64);
+            // AE2 marks a ticked box with a dash; its empty selected sprite is blue enough, so the box is drawn and ticked here.
+            if (checked)
+                t.drawTickBox(gg, x, y, true, hot, active);
+            else
+                gg.blit(KitSprites.CHECKBOX, x, y, SIZE, SIZE, hot ? 42 : 28, 0, SIZE, SIZE, 64, 64);
         } else {
             t.drawTickBox(gg, x, y, checked, hot, active);
         }

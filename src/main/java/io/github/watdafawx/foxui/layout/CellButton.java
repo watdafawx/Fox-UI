@@ -52,9 +52,9 @@ public class CellButton extends Node {
         }
         GuiKitTheme t = theme.get();
         boolean over = contains(mouseX, mouseY);
-        t.drawButtonBg(gg, x(), y(), width(), height(), true, over, !over && now.selected());
+        t.drawButtonBg(gg, x(), y(), width(), height(), true, over, now.selected());
         gg.drawString(font, label, x() + Math.max(2, (width() - font.width(label)) / 2), t.buttonTextY(y(), height(), true, over),
-                over || now.selected() ? t.btnHoverText : t.btnText, false);
+                now.selected() ? t.btnSelectedText : over ? t.btnHoverText : t.btnText, false);
     }
 
     @Override

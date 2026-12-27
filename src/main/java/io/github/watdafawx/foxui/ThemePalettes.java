@@ -1,6 +1,7 @@
 package io.github.watdafawx.foxui;
 
 import static io.github.watdafawx.foxui.ContrastMath.alpha;
+import static io.github.watdafawx.foxui.ContrastMath.blend;
 import static io.github.watdafawx.foxui.ContrastMath.stack;
 
 /** The raw surface colours {@link GuiKitTheme} is built from: AE2's light and dark palettes, and how Frosted Glass tints them. */
@@ -22,13 +23,32 @@ final class ThemePalettes {
      * so the procedural skin matches the textures pixel for pixel; with AE2 installed they are re-sampled from the active pack.
      */
     record Palette(int outline, int panelHi, int panel, int panelShade,
-                   Key rest, Key hover, Key disabled,
+                   Key rest, Key select, Key disabled,
                    int fieldFrame, int fieldShade, int field, int fieldDisShade, int fieldDis,
-                   int slot, int slotShade) {}
+                   int slot, int slotShade) {
+        /** The resting key lit up: the same grey, clearly lighter, so it cannot be taken for the blue of a selected one. */
+        Key hover(boolean dark) {
+            return dark
+                    ? new Key(rest.outline(), blend(rest.rim(), DARK_LIGHT, 0.80), blend(rest.face(), DARK_LIGHT, 0.38), blend(rest.side(), DARK_LIGHT, 0.26))
+                    : new Key(rest.outline(), 0xFFFFFFFF, blend(rest.face(), LIGHT_LIGHT, 0.75), blend(rest.side(), LIGHT_LIGHT, 0.45));
+        }
 
-    /** AE2's selection / hover / ON face: the same light blue in AE2 and AE2 Darkmode. */
+        /** The resting key sunk most of the way into the panel, outline included, and without its side band. */
+        Key off() {
+            int face = blend(rest.face(), panel, 0.70);
+            return new Key(blend(outline, panel, 0.55), blend(rest.rim(), panel, 0.75), face, face);
+        }
+    }
+
+    /** What a hovered key is lit with, on a light and on a dark theme. */
+    private static final int LIGHT_LIGHT = 0xFFF4F7FF, DARK_LIGHT = 0xFFB8C4F0;
+
+    /** AE2's selection / ON face: the same light blue in AE2 and AE2 Darkmode. */
     static final Key AE2_SELECT = new Key(0xFF413F54, 0xFFDAFFFF, 0xFF9CD3FF, 0xFF708CBA);
-    /** AE2's ink on the selection face (hovered button text, the tick of a ticked box). */
+    /** The main action of a screen: a blue dark enough for white text, so it is not taken for a selected button. */
+    static final Key PRIMARY = new Key(0xFF1B2B47, 0xFF7FA3D6, 0xFF466AA2, 0xFF2E4873);
+    static final Key PRIMARY_HOVER = new Key(0xFF1B2B47, 0xFFC4DAFF, 0xFF4F74AE, 0xFF34507F);
+    /** AE2's ink on the selection face. */
     static final int AE2_SELECT_INK = 0xFF517497;
     /** The same ink dark enough for a see-through selection face, before the contrast solver. */
     static final int GLASS_SELECT_INK = 0xFF1D3550;
@@ -58,7 +78,7 @@ final class ThemePalettes {
      */
     static final class Glass {
         static final int PANEL = 0xC2, PANEL_EDGE = 0xD9;
-        static final int KEY = 0x9E, KEY_SELECTED = 0xD1;
+        static final int KEY = 0x9E, KEY_HOVER = 0xC4, KEY_SELECTED = 0xD1, KEY_PRIMARY = 0xF0;
         static final int FIELD = 0x99, FIELD_FRAME = 0xB3, FIELD_SHADE = 0xBF;
         /** Disabled fields and pills are denser: on light glass their mid tone would otherwise read with neither ink. */
         static final int FIELD_DISABLED = 0xCC, PILL = 0xD1, PILL_DISABLED = 0xF0;
@@ -80,7 +100,7 @@ final class ThemePalettes {
         static Palette tint(Palette p) {
             int field = alpha(p.field(), FIELD), fieldDis = alpha(p.fieldDis(), FIELD_DISABLED), slot = alpha(p.slot(), SLOT);
             return new Palette(p.outline(), alpha(p.panelHi(), PANEL), alpha(p.panel(), PANEL), alpha(p.panelShade(), PANEL),
-                    key(p.rest(), KEY), key(p.hover(), KEY), key(p.disabled(), KEY),
+                    key(p.rest(), KEY), key(p.select(), KEY), key(p.disabled(), KEY),
                     alpha(p.fieldFrame(), FIELD_FRAME), stack(alpha(p.fieldShade(), FIELD_SHADE), field), field,
                     stack(alpha(p.fieldDisShade(), FIELD_SHADE), fieldDis), fieldDis,
                     slot, stack(alpha(p.slotShade(), SLOT_SHADE), slot));

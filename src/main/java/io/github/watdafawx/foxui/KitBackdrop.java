@@ -31,6 +31,14 @@ public final class KitBackdrop {
         blurred = false;
     }
 
+    /** The strength shown while its slider is dragged, before it is saved; -1 otherwise. */
+    static int preview = -1;
+
+    /** The blur strength to draw with now, in percent: the saved one, or the slider's while it is dragged. Since 1.7.0. */
+    public static int strength(KitPreferences prefs) {
+        return preview >= 0 ? preview : prefs.glassBlur();
+    }
+
     /** Whether the world has been blurred in this frame. */
     public static boolean isBlurred() {
         return blurred;
@@ -53,19 +61,35 @@ public final class KitBackdrop {
         return Math.min(MAX_RADIUS, Math.max(Math.max(MIN_RADIUS, scaled), menuBlurriness));
     }
 
+    /** The radius for a window of this height at a strength from 0 (none) to 100 percent; 50 is {@link #radius(int, float)}'s. Since 1.7.0. */
+    public static float radius(int windowHeight, int percent) {
+        return percent <= 0 ? 0 : Math.min(2 * MAX_RADIUS, Math.max(1, Math.round(2 * RADIUS * percent / 100F * windowHeight / 1080F)));
+    }
+
+    /** {@link #blur(GuiGraphics, PostChain, float)} at a strength from 0 to 100 percent; 0 leaves the world sharp. Since 1.7.0. */
+    public static void blur(GuiGraphics gg, @Nullable PostChain effect, float partialTick, int percent) {
+        if (percent > 0)
+            run(gg, effect, partialTick, radius(Minecraft.getInstance().getWindow().getHeight(), percent));
+    }
+
     /**
      * Blurs everything drawn so far (the world), unless this frame already did. Call before the screen draws anything.
      *
      * @param effect the game's menu blur; null when its shader failed to load, then nothing is blurred
      */
     public static void blur(GuiGraphics gg, @Nullable PostChain effect, float partialTick) {
+        Minecraft mc = Minecraft.getInstance();
+        run(gg, effect, partialTick, radius(mc.getWindow().getHeight(), (float) mc.options.getMenuBackgroundBlurriness()));
+    }
+
+    private static void run(GuiGraphics gg, @Nullable PostChain effect, float partialTick, float radius) {
         if (effect == null || !claim())
             return;
         Minecraft mc = Minecraft.getInstance();
         gg.flush();
         // With the depth test on, the passes write depth, which hides what the screen draws next (NeoForge issue 1504).
         RenderSystem.disableDepthTest();
-        effect.setUniform("Radius", radius(mc.getWindow().getHeight(), mc.options.getMenuBackgroundBlurriness()));
+        effect.setUniform("Radius", radius);
         effect.process(partialTick);
         mc.getMainRenderTarget().bindWrite(true);
     }

@@ -185,6 +185,16 @@ public final class GuiKitTheme {
     public final int popoverFill;
     /** The dim over the world behind a screen: light when {@link #glass}, whose blur already sets the screen apart. */
     public final int backdropFill;
+    // ---- since 1.7.0 ----
+
+    /** Label, colour and fill of a selected button (light blue). {@code btnHover*} is the hovered resting button only. */
+    public final int btnSelectedText;
+    public final int btnSelectedBg;
+    public final int btnSelectedFill;
+    /** Label, colour and fill of a screen's main action ({@link KitButton#setPrimary}). */
+    public final int btnPrimaryText;
+    public final int btnPrimaryBg;
+    public final int btnPrimaryFill;
     private final ThemeColors colors;
     private final ThemePainter painter;
 
@@ -269,6 +279,12 @@ public final class GuiKitTheme {
         this.slotShade = c.slotShade;
         this.popoverFill = c.popoverFill;
         this.backdropFill = c.backdropFill;
+        this.btnSelectedText = c.btnSelectedText;
+        this.btnSelectedBg = c.btnSelectedBg;
+        this.btnSelectedFill = c.btnSelectedFill;
+        this.btnPrimaryText = c.btnPrimaryText;
+        this.btnPrimaryBg = c.btnPrimaryBg;
+        this.btnPrimaryFill = c.btnPrimaryFill;
     }
 
     /**
@@ -375,12 +391,17 @@ public final class GuiKitTheme {
     }
 
     /**
-     * A button face in AE2's language. Resting: the grey key. Hovered: the light-blue key pressed 1 px. Selected (a picked tab,
-     * tool or toggle): the light-blue key standing at full height, as AE2's focused toolbar button. Disabled: the flat low key.
-     * There is no outline, underline or other accent: the face colour alone says what the button is doing, on glass too.
+     * A button face in AE2's language. Resting: the grey key. Hovered: the same grey, lighter, pressed 1 px. Selected (a picked tab,
+     * tool or toggle): the light-blue key standing at full height. Disabled: a flat key close to the panel colour. The whole key
+     * changes, outline and side band included, on glass too. (AE2 itself hovers in the light blue, which reads as selected.)
      */
     public void drawButtonBg(GuiGraphics gg, int x, int y, int w, int h, boolean active, boolean hovered, boolean selected) {
         painter.drawButtonBg(gg, x, y, w, h, active, hovered, selected);
+    }
+
+    /** The face of a screen's main action: a darker blue than a selected button, for {@link #btnPrimaryText}. Since 1.7.0. */
+    public void drawPrimaryButton(GuiGraphics gg, int x, int y, int w, int h, boolean active, boolean hovered) {
+        painter.drawPrimaryButton(gg, x, y, w, h, active, hovered);
     }
 
     /** What a raised AE2 key is doing; {@link #drawKey} draws it. */
@@ -552,7 +573,8 @@ public final class GuiKitTheme {
     public int railText(KeyState state) {
         return switch (state) {
             case DISABLED -> btnDisabledText;
-            case HOVER, SELECTED -> btnHoverText;
+            case HOVER -> btnHoverText;
+            case SELECTED -> btnSelectedText;
             case REST -> btnText;
         };
     }
@@ -612,10 +634,11 @@ public final class GuiKitTheme {
     /** Diagnostic summary of every foreground/background contrast pair for dev check reports. */
     public String contrastSummary() {
         return String.format(Locale.ROOT,
-                "skin=%s mode=%s dark=%s glass=%s | text=%.2f muted=%.2f error=%.2f | btn=%.2f hover=%.2f dis=%.2f | field=%.2f fieldDis=%.2f | pillOn=%.2f pillOff=%.2f",
+                "skin=%s mode=%s dark=%s glass=%s | text=%.2f muted=%.2f error=%.2f | btn=%.2f hover=%.2f sel=%.2f primary=%.2f dis=%.2f | field=%.2f fieldDis=%.2f | pillOn=%.2f pillOff=%.2f",
                 skin, mode, dark, glass,
                 contrastRatio(text, panelBg), contrastRatio(muted, panelBg), contrastRatio(error, panelBg),
-                contrastRatio(btnText, btnBg), contrastRatio(btnHoverText, btnHoverBg), contrastRatio(btnDisabledText, btnDisabledBg),
+                contrastRatio(btnText, btnBg), contrastRatio(btnHoverText, btnHoverBg),
+                contrastRatio(btnSelectedText, btnSelectedBg), contrastRatio(btnPrimaryText, btnPrimaryBg), contrastRatio(btnDisabledText, btnDisabledBg),
                 contrastRatio(fieldText, fieldBg), contrastRatio(fieldDisabledText, fieldDisabledBg),
                 contrastRatio(pillOnText, pillOnBg), contrastRatio(pillOffText, pillOffBg));
     }

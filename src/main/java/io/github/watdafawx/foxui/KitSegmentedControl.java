@@ -123,14 +123,14 @@ public class KitSegmentedControl extends AbstractWidget {
         for (int i = 0; i <= n; i++)
             bounds[i] = segmentX(x, w, n, i);
         // Each segment is an AE2 key sharing its 1 px outline with its neighbours: the picked one stands lit in the light-blue
-        // selection face, the hovered one is that face pressed 1 px (AE2's focused vs hovered toolbar button).
+        // selection face, the hovered one is a lighter grey, pressed 1 px.
         t.drawGlassStrip(gg, y, h, bounds, selected, hovered, active);
         for (int i = 0; i < n; i++) {
             int x0 = segmentX(x, w, n, i);
             int x1 = segmentX(x, w, n, i + 1);
             boolean sel = i == selected;
             boolean hov = active && i == hovered && !sel;
-            int color = !active ? (sel ? t.segmentDisabledSelectedText() : t.btnDisabledText) : sel || hov ? t.btnHoverText : t.btnText;
+            int color = !active ? (sel ? t.segmentDisabledSelectedText() : t.btnDisabledText) : sel ? t.btnSelectedText : hov ? t.btnHoverText : t.btnText;
             Component label = labels.get(i);
             KitSprites.Icon icon = iconAt(icons, i);
             int cw = contentWidth(font, label, icon);

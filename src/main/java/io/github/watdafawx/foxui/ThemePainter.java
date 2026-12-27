@@ -60,11 +60,10 @@ final class ThemePainter {
         pane(gg, x + 1, y + 1, w - 2, h - 2, c.overlayFill, c.overlayInner);
     }
 
+    /** AE2 has one light-blue sprite for hovered and selected, so its sprites serve the resting and selected keys only. */
     void drawButtonBg(GuiGraphics gg, int x, int y, int w, int h, boolean active, boolean hovered, boolean selected) {
-        if (skin == Skin.AE2_TEXTURES) {
-            if (!active)
-                gg.blitSprite(GuiKitTheme.AE2_BUTTON_SPRITES.disabled(), x, y - 2, w, h + 2);
-            else if (hovered)
+        if (skin == Skin.AE2_TEXTURES && active && (selected || !hovered)) {
+            if (selected && hovered)
                 gg.blitSprite(GuiKitTheme.AE2_BUTTON_SPRITES.enabledFocused(), x, y, w, h);
             else if (selected)
                 // The highlighted sprite lifted 1 px: same blue face, top edge level with its resting neighbours.
@@ -73,18 +72,36 @@ final class ThemePainter {
                 gg.blitSprite(GuiKitTheme.AE2_BUTTON_SPRITES.enabled(), x, y, w, h);
             return;
         }
-        drawKey(gg, x, y, w, h, !active ? KeyState.DISABLED : hovered ? KeyState.HOVER : selected ? KeyState.SELECTED : KeyState.REST);
+        if (active && selected && hovered)
+            key(gg, x, y, w, h, KeyState.HOVER, c.selected);
+        else
+            drawKey(gg, x, y, w, h, !active ? KeyState.DISABLED : hovered ? KeyState.HOVER : selected ? KeyState.SELECTED : KeyState.REST);
+    }
+
+    void drawPrimaryButton(GuiGraphics gg, int x, int y, int w, int h, boolean active, boolean hovered) {
+        if (!active)
+            drawKey(gg, x, y, w, h, KeyState.DISABLED);
+        else
+            key(gg, x, y, w, h, hovered ? KeyState.HOVER : KeyState.REST, hovered ? c.primaryHovered : c.primary);
     }
 
     void drawKey(GuiGraphics gg, int x, int y, int w, int h, KeyState state) {
-        key(gg, x, y, w, h, state, state == KeyState.SELECTED ? c.selected : keyOf(pal, state));
+        key(gg, x, y, w, h, state, switch (state) {
+            case REST -> pal.rest();
+            case HOVER -> c.hovered;
+            case SELECTED -> c.selected;
+            case DISABLED -> c.off;
+        });
     }
 
-    private static Key keyOf(Palette p, KeyState state) {
+    /** The same keys, opaque on glass too. */
+    private Key solidKey(KeyState state) {
+        Palette p = c.palette;
         return switch (state) {
             case REST -> p.rest();
-            case HOVER, SELECTED -> p.hover();
-            case DISABLED -> p.disabled();
+            case HOVER -> p.hover(c.dark);
+            case SELECTED -> p.select();
+            case DISABLED -> p.off();
         };
     }
 
@@ -129,8 +146,8 @@ final class ThemePainter {
             drawButtonBg(gg, x, y, w, h, active, hot, selected);
             return;
         }
-        KeyState state = !active ? KeyState.DISABLED : hot ? KeyState.HOVER : selected ? KeyState.SELECTED : KeyState.REST;
-        key(gg, x, y, w, h, state, keyOf(c.palette, state));
+        KeyState state = !active ? KeyState.DISABLED : selected ? KeyState.SELECTED : hot ? KeyState.HOVER : KeyState.REST;
+        key(gg, x, y, w, h, state, solidKey(state));
     }
 
     /** A colour of a small control: at half strength when it is disabled on glass (off glass its widget lays a veil over it). */
@@ -154,7 +171,7 @@ final class ThemePainter {
         gg.fill(on ? x : x + 21, y + 2, on ? x + 1 : x + 22, y + 11, outline);
         gg.fill(on ? x + 1 : x + 12, y + 2, on ? x + 10 : x + 21, y + 11, face);
         if (on) {
-            gg.fill(x + 5, y + 4, x + 6, y + 9, part(c.palette.hover().rim(), active));
+            gg.fill(x + 5, y + 4, x + 6, y + 9, part(c.palette.select().rim(), active));
         } else {
             int ring = part(c.palette.disabled().rim(), active);
             gg.fill(x + 15, y + 4, x + 18, y + 5, ring);
@@ -162,19 +179,25 @@ final class ThemePainter {
             gg.fill(x + 14, y + 5, x + 15, y + 8, ring);
             gg.fill(x + 18, y + 5, x + 19, y + 8, ring);
         }
-        keycap(gg, knobX, y, 12, 12, 2, part(k, hot ? c.palette.hover().rim() : k.rim(), active));
+        keycap(gg, knobX, y, 12, 12, 2, part(k, hot ? c.palette.select().rim() : k.rim(), active));
     }
 
     void drawTickBox(GuiGraphics gg, int x, int y, boolean checked, boolean hot, boolean active) {
         if (!checked) {
             Key k = pal.rest();
-            keycap(gg, x + 1, y + 1, 12, 12, 2, part(k, hot ? c.palette.hover().rim() : k.rim(), active));
+            keycap(gg, x + 1, y + 1, 12, 12, 2, part(k, hot ? c.palette.select().rim() : k.rim(), active));
             return;
         }
         Key k = c.selected;
         keycap(gg, x + 1, y + 2, 12, 11, 1, part(k, k.rim(), active));
-        gg.fill(x + 5, y + 5, x + 9, y + 6, part(c.btnHoverText, active));
-        gg.fill(x + 5, y + 6, x + 9, y + 9, part(c.palette.hover().rim(), active));
+        drawTick(gg, x, y, part(c.btnSelectedText, active));
+    }
+
+    /** A tick, two pixels thick, inside the 14x14 box at {@code (x, y)}. */
+    static void drawTick(GuiGraphics gg, int x, int y, int color) {
+        int[] tops = {6, 7, 8, 7, 6, 5};
+        for (int i = 0; i < tops.length; i++)
+            gg.fill(x + 4 + i, y + tops[i], x + 5 + i, y + tops[i] + 2, color);
     }
 
     void drawFieldBg(GuiGraphics gg, int x, int y, int w, int h, boolean editable, boolean focused) {
@@ -237,7 +260,7 @@ final class ThemePainter {
         drawKey(gg, x, y, w, h, state);
         if (state != KeyState.SELECTED)
             return;
-        int bar = c.btnHoverText;
+        int bar = c.btnSelectedText;
         switch (side) {
             case RIGHT -> gg.fill(x + w - 3, y + 2, x + w - 1, y + h - 2, bar);
             case LEFT -> gg.fill(x + 1, y + 2, x + 3, y + h - 2, bar);
@@ -278,6 +301,6 @@ final class ThemePainter {
         if (live)
             keycap(gg, x, y, w, h, 2, pal.rest());
         else
-            keycap(gg, x, y, w, h - 1, 1, pal.disabled());
+            keycap(gg, x, y, w, h - 1, 1, c.off);
     }
 }

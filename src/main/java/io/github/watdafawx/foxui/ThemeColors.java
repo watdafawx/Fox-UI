@@ -14,6 +14,8 @@ import static io.github.watdafawx.foxui.ContrastMath.stack;
 import static io.github.watdafawx.foxui.ThemePalettes.AE2_SELECT;
 import static io.github.watdafawx.foxui.ThemePalettes.AE2_SELECT_INK;
 import static io.github.watdafawx.foxui.ThemePalettes.GLASS_SELECT_INK;
+import static io.github.watdafawx.foxui.ThemePalettes.PRIMARY;
+import static io.github.watdafawx.foxui.ThemePalettes.PRIMARY_HOVER;
 import static io.github.watdafawx.foxui.ThemePalettes.TYPICAL_BACKDROP;
 
 /**
@@ -21,13 +23,16 @@ import static io.github.watdafawx.foxui.ThemePalettes.TYPICAL_BACKDROP;
  * {@link GuiKitTheme} publishes the fields under the same names and documents them.
  */
 final class ThemeColors {
+    /** Disabled labels are faint on purpose (WCAG exempts them), but still legible. */
+    static final double DISABLED_RATIO = 3.0;
+
     final Palette palette;
     /** The palette as it is drawn: tinted on glass, else {@link #palette} itself. */
     final Palette surfaces;
     final boolean glass;
     final boolean dark;
 
-    final int panelBg, text, muted, error, dividerDark, dividerLight, btnBg, btnHoverBg, btnDisabledBg, btnText, btnHoverText;
+    final int panelBg, text, muted, error, dividerDark, dividerLight, btnBg, btnHoverBg, btnDisabledBg, btnText, btnHoverText, btnSelectedText;
     final int btnDisabledText, fieldBg, fieldDisabledBg, fieldText, fieldDisabledText, fieldHint, focusRing, pillOnBg;
     final int pillOnText, pillOnBorder, pillOffBg, pillOffText, pillOffBorder, pillDisBg, pillDisOnText, pillDisOffText;
     final int pillDisBorder, accentGold, accentGreen, accentBlue, wellBg, rowBg, rowHoverBg, rowSelBg, rowSelBorder, rowText;
@@ -35,8 +40,9 @@ final class ThemeColors {
     final int overlayText, overlayMuted, overlayAccent, overlayHover, panelFill, wellFill, rowFill, rowHoverFill, rowSelFill;
     final int btnFill, btnHoverFill, btnDisabledFill, fieldFill, fieldDisabledFill, overlayFill, edge, rimLight, rimDark;
     final int rowSelText, insetRim, slotBg, slotShade, popoverFill, backdropFill;
-    /** The standing selection key. */
-    final Key selected;
+    final int btnSelectedBg, btnSelectedFill, btnPrimaryBg, btnPrimaryFill, btnPrimaryText;
+    /** The keys as drawn (translucent on glass) other than {@link #surfaces}' resting one: selected, hovered, disabled, primary. */
+    final Key selected, hovered, off, primary, primaryHovered;
     final int panelOutline, popoverOutline, wellShade, rowSelRim, slotRim, pillOnFill, pillOffFill, pillDisFill, btnError;
     /** The picked segment of a disabled strip: a washed-out selection key, its face, the colour that reads as and its label. */
     final Key segOffKey;
@@ -51,13 +57,19 @@ final class ThemeColors {
         this.surfaces = s;
         this.panelOutline = glass ? alpha(p.outline(), Glass.PANEL_EDGE) : p.outline();
         this.popoverOutline = glass ? alpha(p.outline(), Glass.POPOVER) : p.outline();
-        this.selected = glass ? Glass.key(p.hover(), Glass.KEY_SELECTED) : p.hover();
+        this.selected = glass ? Glass.key(p.select(), Glass.KEY_SELECTED) : p.select();
+        this.hovered = glass ? Glass.key(p.hover(dark), Glass.KEY_HOVER) : p.hover(dark);
+        this.off = glass ? Glass.key(p.off(), Glass.KEY) : p.off();
+        this.primary = glass ? Glass.key(PRIMARY, Glass.KEY_PRIMARY) : PRIMARY;
+        this.primaryHovered = glass ? Glass.key(PRIMARY_HOVER, Glass.KEY_PRIMARY) : PRIMARY_HOVER;
 
         // What to draw each surface with: the palette itself, or its glass tint.
         this.panelFill = s.panel();
         this.btnFill = s.rest().face();
-        this.btnHoverFill = s.hover().face();
-        this.btnDisabledFill = s.disabled().face();
+        this.btnHoverFill = hovered.face();
+        this.btnSelectedFill = selected.face();
+        this.btnPrimaryFill = primary.face();
+        this.btnDisabledFill = off.face();
         this.fieldFill = s.field();
         this.fieldDisabledFill = s.fieldDis();
         this.popoverFill = glass ? alpha(p.panel(), Glass.POPOVER) : p.panel();
@@ -68,10 +80,10 @@ final class ThemeColors {
         this.wellShade = glass ? stack(alpha(p.fieldShade(), Glass.WELL_SHADE), wellFill) : p.fieldShade();
         this.rowFill = glass ? alpha(p.slot(), Glass.ROW) : p.slot();
         this.rowHoverFill = glass ? alpha(p.panel(), Glass.ROW_HOVER) : p.panel();
-        this.rowSelFill = glass ? alpha(p.hover().face(), Glass.ROW_SELECTED) : p.hover().face();
+        this.rowSelFill = glass ? alpha(p.select().face(), Glass.ROW_SELECTED) : p.select().face();
         // AE2's selection blue; on a light panel its ink blue, so a selection frame still stands out (>= 3:1).
-        this.rowSelBorder = dark ? p.hover().face() : AE2_SELECT_INK;
-        this.rowSelRim = glass ? stack(alpha(p.hover().rim(), Glass.ROW_SELECTED_RIM), rowSelFill) : rowSelBorder;
+        this.rowSelBorder = dark ? p.select().face() : AE2_SELECT_INK;
+        this.rowSelRim = glass ? stack(alpha(p.select().rim(), Glass.ROW_SELECTED_RIM), rowSelFill) : rowSelBorder;
         this.slotRim = glass ? alpha(p.fieldFrame(), Glass.SLOT_RIM) : 0;
         this.scrollTrack = wellFill;
         this.edge = panelOutline;
@@ -85,6 +97,8 @@ final class ThemeColors {
         this.panelBg = over(panelFill, TYPICAL_BACKDROP);
         this.btnBg = over(btnFill, panelBg);
         this.btnHoverBg = over(btnHoverFill, panelBg);
+        this.btnSelectedBg = over(btnSelectedFill, panelBg);
+        this.btnPrimaryBg = over(btnPrimaryFill, panelBg);
         this.btnDisabledBg = over(btnDisabledFill, panelBg);
         this.fieldBg = over(fieldFill, panelBg);
         this.fieldDisabledBg = over(fieldDisabledFill, panelBg);
@@ -106,10 +120,12 @@ final class ThemeColors {
         this.accentBlue = accent(dark ? 0xFF7CC8FF : 0xFF16569C, 4.7);
 
         this.btnText = ink(isDark(p.rest().face()) ? 0xFFF2F2F2 : 0xFF1D1E2A, 5.0, panelFill, btnFill);
-        // AE2's own hover ink (517497) on its light-blue face, darkened just enough to read.
+        // AE2's own ink (517497) on its light-blue face, darkened just enough to read.
         int selectInk = glass ? GLASS_SELECT_INK : AE2_SELECT_INK;
-        this.btnHoverText = ink(isDark(p.hover().face()) ? 0xFFF5F8FF : selectInk, 5.0, panelFill, btnHoverFill);
-        this.btnDisabledText = ink(isDark(p.disabled().face()) && (!glass || dark) ? 0xFFAAB0C4 : 0xFF232534, 4.6, panelFill, btnDisabledFill);
+        this.btnSelectedText = ink(isDark(p.select().face()) ? 0xFFF5F8FF : selectInk, 5.0, panelFill, btnSelectedFill);
+        this.btnHoverText = ink(isDark(p.hover(dark).face()) ? 0xFFFFFFFF : 0xFF1D1E2A, 5.0, panelFill, btnHoverFill);
+        this.btnPrimaryText = ink(0xFFFFFFFF, 4.5, panelFill, btnPrimaryFill);
+        this.btnDisabledText = ink(dark ? 0xFF85899A : 0xFF7C8094, DISABLED_RATIO, panelFill, btnDisabledFill);
         this.btnError = glass ? onGlass(error, 4.6, panelFill, btnFill) : ensureContrast(error, btnBg, 4.5);
 
         boolean fldIsDark = isDark(p.field());
@@ -118,7 +134,7 @@ final class ThemeColors {
         this.fieldHint = ink(fldIsDark ? 0xFF8D95AA : 0xFF474C60, 4.5, panelFill, fieldFill);
 
         // ON / OFF pills speak AE2's switch language: ON is the light-blue selection face, OFF the sunken (disabled) field.
-        this.pillOnFill = glass ? alpha(p.hover().face(), Glass.PILL) : p.hover().face();
+        this.pillOnFill = glass ? alpha(p.select().face(), Glass.PILL) : p.select().face();
         this.pillOffFill = glass ? alpha(p.fieldDis(), Glass.PILL) : p.fieldDis();
         this.pillDisFill = glass ? alpha(p.disabled().face(), Glass.PILL_DISABLED) : p.disabled().face();
         this.pillOnBg = over(pillOnFill, btnBg);
@@ -146,13 +162,13 @@ final class ThemeColors {
             this.rowAccentGreen = ensureContrast(rGreen, rowBg, 4.7);
         }
         // Disabled controls still show their state (as KitSwitch and KitCheckbox do, by washing it out with the panel colour).
-        int washed = over(alpha(p.panel(), glass ? (dark ? 0xC0 : 0x80) : dark ? 0xA0 : 0x80), p.hover().face());
+        int washed = over(alpha(p.panel(), glass ? (dark ? 0xC0 : 0x80) : dark ? 0xA0 : 0x80), p.select().face());
         this.segOffFill = glass ? alpha(washed, Glass.KEY_SELECTED) : washed;
         this.segOffBg = over(segOffFill, panelBg);
         this.segOffKey = glass
-                ? Glass.key(new Key(p.outline(), over(alpha(p.hover().rim(), 0x80), washed), washed, over(alpha(p.hover().side(), 0x80), washed)),
+                ? Glass.key(new Key(p.outline(), over(alpha(p.select().rim(), 0x80), washed), washed, over(alpha(p.select().side(), 0x80), washed)),
                         Glass.KEY_SELECTED)
-                : new Key(p.outline(), over(alpha(p.hover().rim(), 0x80), washed), washed, over(alpha(p.hover().side(), 0x80), washed));
+                : new Key(p.outline(), over(alpha(p.select().rim(), 0x80), washed), washed, over(alpha(p.select().side(), 0x80), washed));
         this.segOffText = ink(dark ? 0xFFF5F8FF : selectInk, 4.5, panelFill, segOffFill);
 
         // Compact overlay box (for ToggleScreen — stays tight and tooltip-like, never a bulky modal panel)
@@ -164,7 +180,7 @@ final class ThemeColors {
         this.overlayText = glass ? onGlass(oText, 6.0, overlayFill) : ensureContrast(oText, overlayBg, 6.0);
         this.overlayMuted = glass ? onGlass(oMuted, 4.8, overlayFill) : ensureContrast(oMuted, overlayBg, 4.8);
         this.overlayAccent = glass ? onGlass(oAccent, 4.8, overlayFill) : ensureContrast(oAccent, overlayBg, 4.8);
-        this.overlayHover = alpha(p.hover().face(), 0x50);
+        this.overlayHover = alpha(p.select().face(), 0x50);
     }
 
     int statePillFill(boolean on, boolean active) {

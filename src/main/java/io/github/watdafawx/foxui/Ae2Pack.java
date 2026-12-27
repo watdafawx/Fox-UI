@@ -48,7 +48,7 @@ record Ae2Pack(boolean present, boolean dark, Palette palette, Inks inks) {
                 fieldText = parseColor(palette, "TEXTFIELD_TEXT", fieldText);
             }
         }
-        return new Ae2Pack(present, dark, surfaces, new Inks(text, muted, error, fieldText, dark ? surfaces.hover().face() : AE2_SELECT_INK));
+        return new Ae2Pack(present, dark, surfaces, new Inks(text, muted, error, fieldText, dark ? surfaces.select().face() : AE2_SELECT_INK));
     }
 
     /** Reads every surface colour from the active AE2 pack's own textures, falling back to {@code fb} per pixel. */
@@ -56,12 +56,12 @@ record Ae2Pack(boolean present, boolean dark, Palette palette, Inks inks) {
         int[] panel = sample(rm, AE2_PANEL, new int[]{fb.outline(), fb.panelHi(), fb.panel(), fb.panelShade()},
                 0, 0, 1, 1, 128, 128, 1, 253);
         Key rest = sampleKey(rm, AE2_BTN_TEX, fb.rest(), 0, 17);
-        Key hover = sampleKey(rm, AE2_BTN_HOVER_TEX, fb.hover(), 1, 18);
+        Key select = sampleKey(rm, AE2_BTN_HOVER_TEX, fb.select(), 1, 18);
         Key disabled = sampleKey(rm, AE2_BTN_DISABLED_TEX, fb.disabled(), 2, 18);
         int[] field = sample(rm, AE2_TEXT_FIELD, new int[]{fb.fieldFrame(), fb.fieldShade(), fb.field(), fb.fieldDisShade(), fb.fieldDis()},
                 0, 0, 1, 1, 64, 6, 1, 13, 64, 18);
         int[] slot = sample(rm, KitSprites.STATES, new int[]{fb.slot(), fb.slotShade()}, 200, 200, 200, 193);
-        return new Palette(panel[0], panel[1], panel[2], panel[3], rest, hover, disabled,
+        return new Palette(panel[0], panel[1], panel[2], panel[3], rest, select, disabled,
                 field[0], field[1], field[2], field[3], field[4], slot[0], slot[1]);
     }
 

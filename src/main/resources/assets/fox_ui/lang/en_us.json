@@ -8,6 +8,9 @@
   "fox_ui.display.theme.dark": "Dark",
   "fox_ui.display.glass": "Frosted Glass",
   "fox_ui.display.glass.tip": "See-through glass panels, in Light or Dark",
+  "fox_ui.display.blur": "Blur",
+  "fox_ui.display.blur.off": "Off",
+  "fox_ui.display.blur.tip": "How blurry the world behind the glass is",
   "fox_ui.display.scale": "GUI scale (this screen)",
   "fox_ui.display.scale.game": "Game",
   "fox_ui.display.scale.auto": "Auto"

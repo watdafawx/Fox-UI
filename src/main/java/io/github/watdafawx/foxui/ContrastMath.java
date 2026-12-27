@@ -44,7 +44,8 @@ final class ContrastMath {
         return blend(base, pole, hi);
     }
 
-    private static int blend(int a, int b, double t) {
+    /** {@code a} moved {@code t} of the way to {@code b}; opaque. */
+    static int blend(int a, int b, double t) {
         int ar = (a >> 16) & 0xFF, ag = (a >> 8) & 0xFF, ab = a & 0xFF;
         int br = (b >> 16) & 0xFF, bg = (b >> 8) & 0xFF, bb = b & 0xFF;
         int r = (int) Math.round(ar + (br - ar) * t);

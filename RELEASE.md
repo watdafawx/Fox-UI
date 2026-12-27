@@ -1,3 +1,10 @@
+## 1.7.0
+
+- Buttons show each state in its own colour: hovering lightens the key, selected stays light blue, disabled is flat and faint. Hover no longer looks like selected.
+- `setPrimary(true)` works again: a darker blue with white text for a screen's main action.
+- Checkboxes show a tick instead of a dash.
+- Frosted Glass has a Blur slider in the cog menu, for mods that blur the world. Off keeps the world sharp.
+
 ## 1.6.0
 
 - `KitWindowDrag`: lets the player drag a panel around its screen and remembers where it was put.

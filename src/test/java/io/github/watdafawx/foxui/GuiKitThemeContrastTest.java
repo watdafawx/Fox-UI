@@ -42,11 +42,15 @@ class GuiKitThemeContrastTest {
 
     /** {@code text} reads on the stacked translucent surfaces over every world. */
     private static void readsOnGlass(String what, int text, int... layers) {
+        readsOnGlass(what, AA, text, layers);
+    }
+
+    private static void readsOnGlass(String what, double ratio, int text, int... layers) {
         for (int world : WORLDS) {
             int bg = world;
             for (int layer : layers) bg = GuiKitTheme.over(layer, bg);
             // compositing rounds each channel per layer
-            reads(what, text, bg, AA - 0.05);
+            reads(what, text, bg, ratio - 0.05);
         }
     }
 
@@ -69,7 +73,9 @@ class GuiKitThemeContrastTest {
         reads("blue", t.accentBlue, t.panelBg, AA);
         reads("button", t.btnText, t.btnBg, AA);
         reads("hovered button", t.btnHoverText, t.btnHoverBg, AA);
-        reads("disabled button", t.btnDisabledText, t.btnDisabledBg, AA);
+        reads("selected button", t.btnSelectedText, t.btnSelectedBg, AA);
+        reads("primary button", t.btnPrimaryText, t.btnPrimaryBg, AA);
+        reads("disabled button", t.btnDisabledText, t.btnDisabledBg, ThemeColors.DISABLED_RATIO);
         reads("field", t.fieldText, t.fieldBg, AA);
         reads("disabled field", t.fieldDisabledText, t.fieldDisabledBg, AA);
         reads("hint", t.fieldHint, t.fieldBg, AA);
@@ -103,8 +109,9 @@ class GuiKitThemeContrastTest {
         readsOnGlass("error on a button", t.buttonError(), panel, t.btnFill);
         readsOnGlass("button", t.btnText, panel, t.btnFill);
         readsOnGlass("hovered button", t.btnHoverText, panel, t.btnHoverFill);
-        readsOnGlass("disabled button", t.btnDisabledText, panel, t.btnDisabledFill);
-        readsOnGlass("selected button", t.btnHoverText, panel, ContrastMath.alpha(t.rowSelFill, 0xD1));
+        readsOnGlass("primary button", t.btnPrimaryText, panel, t.btnPrimaryFill);
+        readsOnGlass("disabled button", ThemeColors.DISABLED_RATIO, t.btnDisabledText, panel, t.btnDisabledFill);
+        readsOnGlass("selected button", t.btnSelectedText, panel, t.btnSelectedFill);
         readsOnGlass("field", t.fieldText, panel, t.fieldFill);
         readsOnGlass("disabled field", t.fieldDisabledText, panel, t.fieldDisabledFill);
         readsOnGlass("hint", t.fieldHint, panel, t.fieldFill);
@@ -133,6 +140,30 @@ class GuiKitThemeContrastTest {
         readsOnGlass("disabled pill off", t.pillDisOffText, panel, t.btnDisabledFill, t.statePillFill(false, false));
         readsOnGlass("disabled selected segment", t.segmentDisabledSelectedText(), panel, t.segmentDisabledSelectedFill());
         statusPillsRead(t);
+    }
+
+    /** Hovered, selected, primary and disabled keys are told apart from the resting one and from each other by the face alone. */
+    @ParameterizedTest
+    @MethodSource("procedural")
+    void everyStateHasItsOwnFace(GuiKitTheme t) {
+        assertTrue(GuiKitTheme.contrastRatio(t.btnHoverBg, t.btnBg) >= 1.8, "hover stands out from rest");
+        int[] faces = {t.btnBg, t.btnHoverBg, t.btnSelectedBg, t.btnPrimaryBg, t.btnDisabledBg};
+        assertEquals(faces.length, java.util.Arrays.stream(faces).distinct().count());
+        // Hover keeps the key's grey; selection is blue.
+        assertTrue(saturation(t.btnHoverBg) < saturation(t.btnSelectedBg) / 2, "hover is not blue");
+    }
+
+    private static int saturation(int argb) {
+        int r = argb >> 16 & 0xFF, g = argb >> 8 & 0xFF, b = argb & 0xFF;
+        return Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b));
+    }
+
+    @Test
+    void blurStrengthRunsFromSharpToTwiceTheUsual() {
+        assertEquals(0, KitBackdrop.radius(1080, 0));
+        assertEquals(KitBackdrop.radius(1080, 0F), KitBackdrop.radius(1080, 50));
+        assertEquals(16, KitBackdrop.radius(1080, 100));
+        assertTrue(KitBackdrop.radius(480, 5) >= 1, "the lowest step still blurs");
     }
 
     private static void statusPillsRead(GuiKitTheme t) {
